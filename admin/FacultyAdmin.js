@@ -741,6 +741,7 @@ document.addEventListener("DOMContentLoaded", () => {
       "programs-section": "Program Management",
       "faculties-section": "Faculty Management",
       "students-section": "Student Management",
+      "department-heads-section": "Department Head Management",
       "criteria-section": "Criteria Management",
       "academic-year-section": "Academic Year Management",
       "report-section": "Evaluation Report",
@@ -787,7 +788,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (id === "criteria-section") loadCategories?.();
     if (id === "academic-year-section") {
-      closeArchivedAcademicYearView?.();
+      window.closeArchivedAcademicYearView?.();
       window.loadAcademicYearSection?.();
     }
     if (id === "report-section") {
@@ -798,6 +799,7 @@ document.addEventListener("DOMContentLoaded", () => {
       showStudentListView?.();
       loadStudents?.();
     }
+    if (id === "department-heads-section") loadDepartmentHeads();
     if (id === "subjects-section") loadSubjectsMainTable?.();
 
     // =========================
@@ -821,6 +823,255 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     startAdminRealtimeRefresh();
   };
+
+  const departmentHeadsList = document.getElementById("departmentHeadsList");
+  const departmentHeadModal = document.getElementById("departmentHeadModal");
+  const departmentHeadFacultySelect = document.getElementById(
+    "departmentHeadFaculty",
+  );
+  const departmentHeadDepartmentDisplay = document.getElementById(
+    "departmentHeadDepartmentDisplay",
+  );
+  const saveDepartmentHeadBtn = document.getElementById(
+    "saveDepartmentHeadBtn",
+  );
+  let departmentHeadRecords = [];
+  let departmentHeadFacultyOptions = [];
+  let editingDepartmentHeadId = "";
+
+  function updateDepartmentHeadDepartmentDisplay() {
+    const selectedOption =
+      departmentHeadFacultySelect.selectedOptions[0] || null;
+    departmentHeadDepartmentDisplay.value =
+      selectedOption?.dataset.department || "";
+    departmentHeadDepartmentDisplay.placeholder = selectedOption
+      ? "No department assigned to this faculty"
+      : "Automatically set from selected faculty";
+  }
+
+  function populateDepartmentHeadFacultyOptions(selectedId = "") {
+    departmentHeadFacultySelect.replaceChildren(
+      new Option("-- Select Faculty --", ""),
+    );
+    const assignedFacultyIds = new Set(
+      departmentHeadRecords
+        .filter((record) => String(record.id) !== String(editingDepartmentHeadId))
+        .map((record) => String(record.faculty_database_id)),
+    );
+
+    departmentHeadFacultyOptions.forEach((faculty) => {
+      const name = [faculty.firstname, faculty.lastname, faculty.suffix]
+        .filter(Boolean)
+        .join(" ");
+      const option = new Option(
+        `${faculty.faculty_id || ""} - ${name}`,
+        String(faculty.id),
+      );
+      option.dataset.department = String(faculty.department || "");
+      option.disabled = assignedFacultyIds.has(String(faculty.id));
+      departmentHeadFacultySelect.add(option);
+    });
+
+    departmentHeadFacultySelect.value = selectedId;
+    updateDepartmentHeadDepartmentDisplay();
+  }
+
+  async function loadDepartmentHeads() {
+    if (!departmentHeadsList) return;
+
+    try {
+      const [headsResponse, facultyResponse] = await Promise.all([
+        fetch("department_heads.php", { cache: "no-store" }),
+        fetch("department_heads.php?action=faculty-options", {
+          cache: "no-store",
+        }),
+      ]);
+      if (!headsResponse.ok || !facultyResponse.ok) {
+        throw new Error("Unable to load department head records.");
+      }
+
+      const [heads, faculty] = await Promise.all([
+        headsResponse.json(),
+        facultyResponse.json(),
+      ]);
+      if (!Array.isArray(heads) || !Array.isArray(faculty)) {
+        throw new Error("Invalid department head data received.");
+      }
+
+      departmentHeadRecords = heads;
+      departmentHeadFacultyOptions = faculty;
+      populateDepartmentHeadFacultyOptions();
+      departmentHeadsList.replaceChildren();
+
+      if (heads.length === 0) {
+        const emptyState = document.createElement("div");
+        emptyState.className = "admin-empty-state";
+        emptyState.textContent = "No department heads added yet.";
+        departmentHeadsList.appendChild(emptyState);
+        return;
+      }
+
+      heads.forEach((record) => {
+        const facultyName = [
+          record.firstname,
+          record.lastname,
+          record.suffix,
+        ]
+          .filter(Boolean)
+          .join(" ");
+        const initials =
+          `${String(record.firstname || "").charAt(0)}${String(record.lastname || "").charAt(0)}`.toUpperCase() ||
+          "DH";
+        const card = document.createElement("article");
+        card.className = "department-head-card";
+        card.dataset.id = String(record.id);
+
+        const details = document.createElement("div");
+        details.className = "department-head-card-details";
+        details.innerHTML = `
+          <div class="department-head-avatar" aria-hidden="true"></div>
+          <div class="department-head-identity">
+            <h3 class="department-head-name"></h3>
+            <span class="department-head-id"></span>
+          </div>`;
+        details.querySelector(".department-head-avatar").textContent = initials;
+        details.querySelector(".department-head-name").textContent =
+          facultyName || "Unnamed faculty";
+        details.querySelector(".department-head-id").textContent =
+          record.faculty_id || "";
+        card.appendChild(details);
+
+        const department = document.createElement("div");
+        department.className = "department-head-department";
+        department.innerHTML = `
+          <span class="department-head-department-label">Department</span>
+          <strong class="department-head-department-name"></strong>`;
+        department.querySelector(".department-head-department-name").textContent =
+          record.department || "";
+        card.appendChild(department);
+
+        const actions = document.createElement("div");
+        actions.className =
+          "department-head-card-actions program-card-actions";
+        actions.innerHTML = `
+          <div class="right-buttons">
+            <button type="button" class="btn-edit" data-action="edit" data-id="${Number(record.id)}" title="Edit" aria-label="Edit department head"><i class="ph ph-note-pencil"></i></button>
+            <button type="button" class="btn-delete" data-action="delete" data-id="${Number(record.id)}" title="Delete" aria-label="Delete department head"><i class="ph ph-trash"></i></button>
+          </div>`;
+        card.appendChild(actions);
+        departmentHeadsList.appendChild(card);
+      });
+    } catch (error) {
+      console.error("Department heads load error:", error);
+      departmentHeadsList.innerHTML =
+        '<div class="admin-empty-state">Unable to load department heads. Please try again.</div>';
+      showGlobalNotification(error.message, "error");
+    }
+  }
+
+  function openDepartmentHeadModal(record = null) {
+    editingDepartmentHeadId = record ? String(record.id) : "";
+    document.getElementById("departmentHeadModalTitle").textContent = record
+      ? "EDIT DEPARTMENT HEAD"
+      : "ADD DEPARTMENT HEAD";
+    saveDepartmentHeadBtn.textContent = record
+      ? "UPDATE DEPARTMENT HEAD"
+      : "SAVE DEPARTMENT HEAD";
+    populateDepartmentHeadFacultyOptions(
+      record?.faculty_database_id ? String(record.faculty_database_id) : "",
+    );
+    departmentHeadModal.style.display = "flex";
+  }
+
+  departmentHeadFacultySelect?.addEventListener(
+    "change",
+    updateDepartmentHeadDepartmentDisplay,
+  );
+
+  document
+    .getElementById("addDepartmentHeadBtn")
+    ?.addEventListener("click", () => openDepartmentHeadModal());
+  departmentHeadModal
+    ?.querySelector(".close-btn")
+    ?.addEventListener("click", () => {
+      departmentHeadModal.style.display = "none";
+    });
+  saveDepartmentHeadBtn?.addEventListener("click", async () => {
+    const facultyId = departmentHeadFacultySelect.value;
+    const department =
+      departmentHeadFacultySelect.selectedOptions[0]?.dataset.department || "";
+    if (!facultyId) {
+      showGlobalNotification(
+        "Select a faculty member.",
+        "warning",
+      );
+      return;
+    }
+    if (!department) {
+      showGlobalNotification(
+        "Assign a department to this faculty member first.",
+        "warning",
+      );
+      return;
+    }
+
+    setButtonLoading(saveDepartmentHeadBtn, true, "Saving...");
+    try {
+      const response = await fetch("department_heads.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save",
+          id: Number(editingDepartmentHeadId) || 0,
+          faculty_id: facultyId,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to save department head.");
+      }
+
+      departmentHeadModal.style.display = "none";
+      await loadDepartmentHeads();
+      showGlobalNotification("Department head saved successfully.", "success");
+    } catch (error) {
+      console.error("Department head save error:", error);
+      showGlobalNotification(error.message, "error");
+    } finally {
+      setButtonLoading(saveDepartmentHeadBtn, false);
+    }
+  });
+
+  departmentHeadsList?.addEventListener("click", async (event) => {
+    const button = event.target.closest("button[data-action]");
+    if (!button) return;
+    const record = departmentHeadRecords.find(
+      (item) => String(item.id) === button.dataset.id,
+    );
+    if (!record) return;
+
+    if (button.dataset.action === "edit") {
+      openDepartmentHeadModal(record);
+      return;
+    }
+
+    if (button.dataset.action !== "delete") {
+      return;
+    }
+
+    const facultyName = [
+      record.firstname,
+      record.lastname,
+      record.suffix,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    openDeleteModal(
+      "department_head",
+      facultyName || record.department || "department head",
+      button.closest(".department-head-card"),
+    );
+  });
 
   function clearControlValue(control) {
     if (!control) return;
@@ -892,11 +1143,15 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("deleteMessage").innerText =
       type === "period"
         ? `Are you sure you want to permanently delete ${name}?`
-        : `Are you sure you want to delete this ${type}?`;
+        : type === "department_head"
+          ? `Are you sure you want to remove ${name} as department head?`
+          : `Are you sure you want to delete this ${type}?`;
     document.getElementById("deleteWarning").innerText =
       type === "period"
         ? "Periods with evaluation records cannot be deleted. Archive this period to preserve its history."
-        : `Warning: All details about this ${type} will be deleted.`;
+        : type === "department_head"
+          ? "This removes the department head assignment only. The faculty member will not be deleted."
+          : `Warning: All details about this ${type} will be deleted.`;
 
     // Add wider class for subjects delete modal
     const deleteModalCard = document.querySelector(".delete-modal-card");
@@ -944,6 +1199,11 @@ document.addEventListener("DOMContentLoaded", () => {
         url: "../shared/periods_api.php?action=delete",
         key: "id",
         type: "json_period",
+      },
+      department_head: {
+        url: "department_heads.php",
+        key: "id",
+        type: "json",
       },
     }[deleteType];
 
@@ -1028,6 +1288,8 @@ document.addEventListener("DOMContentLoaded", () => {
             await loadDashboardPeriodSetting?.();
             await refreshAcademicYearTable?.();
             await window.loadAcademicYearSection?.();
+          } else if (deleteType === "department_head") {
+            await loadDepartmentHeads();
           } else {
             deleteTarget.remove();
             if (deleteType === "program") {
@@ -1051,14 +1313,13 @@ document.addEventListener("DOMContentLoaded", () => {
           if (deleteType === "student") {
             loadPrograms();
           }
-          closeDeleteModal();
-          showNotification("Deleted successfully!", "#10b981", 4000);
-
-          // Refresh subjects list after successful deletion
-          if (deleteType === "subject") {
+          const deletedSubject = deleteType === "subject";
+          if (deletedSubject) {
             loadSubjectsMainTable?.();
             loadSubjects?.();
           }
+          closeDeleteModal();
+          showNotification("Deleted successfully!", "#10b981", 4000);
 
           if (deleteType === "faculty" || deleteType === "student") {
             refreshSectionStats();
@@ -1308,6 +1569,7 @@ document.addEventListener("DOMContentLoaded", () => {
     programHeader = addProgramModal.querySelector("h3"),
     programCodeInput = document.getElementById("program-code"),
     programNameInput = document.getElementById("program-name"),
+    programDepartmentInput = document.getElementById("program-department"),
     programCodeMessage = document.getElementById("program-code-message");
   let editRowProgram = null;
 
@@ -1345,6 +1607,7 @@ document.addEventListener("DOMContentLoaded", () => {
     programSubmitBtn.innerText = "SAVE PROGRAM";
     programCodeInput.value = "";
     programNameInput.value = "";
+    programDepartmentInput.value = "";
     editRowProgram = null;
     // Clear validation states
     programCodeInput.style.borderColor = "";
@@ -1390,8 +1653,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // SAVE / UPDATE
   programSubmitBtn.addEventListener("click", () => {
     const code = programCodeInput.value.trim(),
-      name = programNameInput.value.trim();
-    if (!code || !name) {
+      name = programNameInput.value.trim(),
+      department = programDepartmentInput.value.trim();
+    if (!code || !name || !department) {
       showGlobalNotification("Please fill all fields", "warning");
       return;
     }
@@ -1410,6 +1674,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (editRowProgram) params.set("id", editRowProgram.dataset.id);
     params.set("program_code", normalizeProgramCode(code));
     params.set("program_name", name);
+    params.set("department", department);
 
     setButtonLoading(programSubmitBtn, true, "Saving Program...");
     const minimumLoadingTime = new Promise((resolve) =>
@@ -1535,9 +1800,11 @@ document.addEventListener("DOMContentLoaded", () => {
           card.dataset.id = p.id;
           card.dataset.programCode = p.program_code;
           card.dataset.programName = p.program_name;
+          card.dataset.department = p.department || "";
           card.dataset.color = index % 8;
           const programCode = escapeHtml(p.program_code || "PROGRAM");
           const programName = escapeHtml(p.program_name || "Unnamed program");
+          const department = escapeHtml(p.department || "");
           const studentCount = Number(p.enrolled_students) || 0;
           card.innerHTML = `
           <div class="program-card-header">
@@ -1547,6 +1814,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <span class="program-card-category">Academic Program</span>
             <div class="program-content">
               <div class="program-name">${programName}</div>
+              ${department ? `<div class="program-department">${department}</div>` : ""}
             </div>
             <span class="program-student-count">Total Student: ${studentCount}</span>
           </div>
@@ -1593,6 +1861,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function closeProgramModal() {
     programCodeInput.value = "";
     programNameInput.value = "";
+    programDepartmentInput.value = "";
     programCodeInput.style.borderColor = "";
     programCodeInput.title = "";
     setProgramCodeMessage("");
@@ -1658,6 +1927,10 @@ document.addEventListener("DOMContentLoaded", () => {
     programSubmitBtn.innerText = "UPDATE PROGRAM";
     programCodeInput.value = code;
     programNameInput.value = name;
+    const card = Array.from(document.querySelectorAll(".program-card")).find(
+      (item) => String(item.dataset.id) === String(id),
+    );
+    programDepartmentInput.value = card?.dataset.department || "";
     programCodeInput.style.borderColor = "";
     programCodeInput.title = "";
     setProgramCodeMessage("");
@@ -1942,7 +2215,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // LOAD ALL SUBJECTS
   function loadSubjectsMainTable() {
-    fetch("subject_crud.php?action=get_all")
+    fetch("subject_crud.php?action=get_all", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
         subjectsMainData = Array.isArray(data) ? data : [];
@@ -2551,6 +2824,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("manageDetailBack")?.addEventListener("click", () => {
     if (manageSearchInput) manageSearchInput.value = "";
     showManageYearLevels();
+    loadSubjects(false);
   });
 
   // ========================= TAB BUTTONS =========================
@@ -2685,7 +2959,9 @@ document.addEventListener("DOMContentLoaded", () => {
       if (semesterFilter) semesterFilter.value = "";
     }
 
-    fetch(`subject_crud.php?action=get&program_id=${requestedProgramId}`)
+    fetch(`subject_crud.php?action=get&program_id=${requestedProgramId}`, {
+      cache: "no-store",
+    })
       .then((r) => r.json())
       .then((data) => {
         if (
@@ -2824,7 +3100,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const semesterSelect = document.getElementById("subject-semester");
         for (let i = 0; i < semesterSelect.options.length; i++) {
           if (
-            semesterSelect.options[i].value === (s.semester || "1st Semester")
+            semesterSelect.options[i].value === (s.semester || "")
           ) {
             semesterSelect.selectedIndex = i;
             break;
@@ -4196,6 +4472,49 @@ document.addEventListener("DOMContentLoaded", () => {
   const facultyPageHeadingBox = document.querySelector(
     "#faculties-section .faculty-page-heading-box",
   );
+  const facultyDepartmentSelect = document.getElementById("faculty-department");
+
+  async function loadFacultyDepartmentOptions(selectedDepartment = "") {
+    if (!facultyDepartmentSelect) {
+      throw new Error("Faculty department selector is unavailable.");
+    }
+
+    facultyDepartmentSelect.replaceChildren(
+      new Option("Loading departments...", ""),
+    );
+    const response = await fetch(
+      "department_heads.php?action=department-options",
+      { cache: "no-store" },
+    );
+    if (!response.ok) {
+      throw new Error("Unable to load departments from Programs.");
+    }
+
+    const departments = await response.json();
+    if (!Array.isArray(departments)) {
+      throw new Error("Invalid department data received.");
+    }
+
+    const departmentNames = departments
+      .map((item) => String(item?.department || "").trim())
+      .filter(Boolean);
+    facultyDepartmentSelect.replaceChildren(
+      new Option(
+        departmentNames.length
+          ? "-- Select Department --"
+          : "-- No Departments Added to Programs --",
+        "",
+      ),
+    );
+    departmentNames.forEach((department) => {
+      facultyDepartmentSelect.add(new Option(department, department));
+    });
+    facultyDepartmentSelect.value = departmentNames.includes(
+      selectedDepartment,
+    )
+      ? selectedDepartment
+      : "";
+  }
 
   function normalizeStatusValue(status) {
     return String(status || "active")
@@ -4477,16 +4796,8 @@ document.addEventListener("DOMContentLoaded", () => {
           const term = archivedSearch.value.toLowerCase().trim();
           if (!archivedFacultyTbody) return;
           [...archivedFacultyTbody.rows].forEach((row) => {
-            const idText = (
-              row.querySelector("td:nth-child(2)")?.textContent || ""
-            ).toLowerCase();
-            const nameText = (
-              row.querySelector("td:nth-child(3)")?.textContent || ""
-            ).toLowerCase();
-            row.style.display =
-              !term || idText.includes(term) || nameText.includes(term)
-                ? ""
-                : "none";
+            const rowText = (row.textContent || "").toLowerCase();
+            row.style.display = !term || rowText.includes(term) ? "" : "none";
           });
         }
 
@@ -4620,7 +4931,7 @@ document.addEventListener("DOMContentLoaded", () => {
             '<tr><td colspan="6" class="admin-empty-state">No faculty found</td></tr>';
           if (archivedFacultyTbody) {
             archivedFacultyTbody.innerHTML =
-              '<tr><td colspan="4" class="admin-empty-state">No archived faculty found</td></tr>';
+              '<tr><td colspan="5" class="admin-empty-state">No archived faculty found</td></tr>';
           }
           updateFacultyMemberCount();
           return;
@@ -4634,7 +4945,7 @@ document.addEventListener("DOMContentLoaded", () => {
           row.id = "faculty-" + f.faculty_id;
           Object.assign(row.dataset, f);
           row.dataset.faculty_id = f.faculty_id;
-          row.dataset.searchKey = `${(f.faculty_id || "").toLowerCase()} ${(f.firstname || "").toLowerCase()} ${(f.lastname || "").toLowerCase()} ${(f.suffix || "").toLowerCase()}`;
+          row.dataset.searchKey = `${(f.faculty_id || "").toLowerCase()} ${(f.firstname || "").toLowerCase()} ${(f.lastname || "").toLowerCase()} ${(f.suffix || "").toLowerCase()} ${(f.department || "").toLowerCase()}`;
           row.dataset.status = normalizeStatusValue(f.status);
 
           // Display subject codes or show "No subjects yet"
@@ -4678,6 +4989,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
               </div>
             </td>
+            <td>${escapeHtml(f.department || "N/A")}</td>
             <td>${subjectCountLabel}</td>
             <td class="action-cell">
               <div class="archived-record-actions">
@@ -4720,13 +5032,14 @@ document.addEventListener("DOMContentLoaded", () => {
             row.id = "faculty-" + f.faculty_id;
             Object.assign(row.dataset, f);
             row.dataset.faculty_id = f.faculty_id;
-            row.dataset.searchKey = `${(f.faculty_id || "").toLowerCase()} ${(f.firstname || "").toLowerCase()} ${(f.lastname || "").toLowerCase()} ${(f.suffix || "").toLowerCase()}`;
+            row.dataset.searchKey = `${(f.faculty_id || "").toLowerCase()} ${(f.firstname || "").toLowerCase()} ${(f.lastname || "").toLowerCase()} ${(f.suffix || "").toLowerCase()} ${(f.department || "").toLowerCase()}`;
             row.dataset.status = "archived";
           }
 
           row.innerHTML = `
           <td><span class="person-id-badge">${f.faculty_id}</span></td>
           <td><div class="faculty-name-cell">${avatarHtml}<div><div class="faculty-name-text">${f.firstname} ${f.lastname} ${f.suffix || ""}</div><small>${f.email}</small></div></div></td>
+          <td>${escapeHtml(f.department || "N/A")}</td>
           <td>
             ${subjectCountLabel}
           </td>
@@ -4742,7 +5055,18 @@ document.addEventListener("DOMContentLoaded", () => {
           facultyTbody.appendChild(row);
 
           // EDIT ----------------------
-          row.querySelector(".edit-btn").onclick = () => {
+          row.querySelector(".edit-btn").onclick = async () => {
+            try {
+              await loadFacultyDepartmentOptions(f.department || "");
+            } catch (error) {
+              console.error("Faculty department options error:", error);
+              showGlobalNotification(
+                error.message || "Unable to load departments.",
+                "error",
+              );
+              return;
+            }
+
             addFacultyModal.querySelectorAll("input").forEach((input) => {
               input.value = "";
               input.removeAttribute("aria-invalid");
@@ -4762,6 +5086,7 @@ document.addEventListener("DOMContentLoaded", () => {
               f.firstname || "";
             document.getElementById("faculty-lastname").value =
               f.lastname || "";
+            facultyDepartmentSelect.value = f.department || "";
             const facultySuffixSelect =
               document.getElementById("faculty-suffix");
             const facultySuffixValue = String(f.suffix || "").trim();
@@ -4918,7 +5243,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         if (archivedFacultyTbody && archivedFacultyTbody.rows.length === 0) {
           archivedFacultyTbody.innerHTML =
-            '<tr><td colspan="4" class="admin-empty-state">No archived faculty found</td></tr>';
+            '<tr><td colspan="5" class="admin-empty-state">No archived faculty found</td></tr>';
         }
         filterFaculty();
       })
@@ -4928,8 +5253,19 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ADD BUTTON -------------------
-  document.querySelector(".add-faculty-btn").onclick = () => {
+  document.querySelector(".add-faculty-btn").onclick = async () => {
     document.getElementById("faculty-status-filter")?.blur();
+    try {
+      await loadFacultyDepartmentOptions();
+    } catch (error) {
+      console.error("Faculty department options error:", error);
+      showGlobalNotification(
+        error.message || "Unable to load departments.",
+        "error",
+      );
+      return;
+    }
+
     document.body.classList.add("faculty-modal-open");
     const facultyIdInput = document.getElementById("faculty-number");
     facultyIdInput.value = "";
@@ -5019,14 +5355,18 @@ document.addEventListener("DOMContentLoaded", () => {
       f = document.getElementById("faculty-firstname").value.trim(),
       l = document.getElementById("faculty-lastname").value.trim(),
       s = document.getElementById("faculty-suffix").value.trim(),
+      department = facultyDepartmentSelect.value.trim(),
       photo = document.getElementById("faculty-photo-preview").hidden
         ? ""
         : document.getElementById("faculty-photo-preview").src;
 
-    if (!n || !e || !f || !l) {
+    if (!n || !e || !f || !l || !department) {
       facultySaveInProgress = false;
       setButtonLoading(submitButton, false);
-      return showGlobalNotification("Please fill all fields", "warning");
+      return showGlobalNotification(
+        "Please fill all fields, including department.",
+        "warning",
+      );
     }
 
     if (!/^FC-[0-9]{6}$/.test(n)) {
@@ -5050,6 +5390,7 @@ document.addEventListener("DOMContentLoaded", () => {
       firstname: f,
       lastname: l,
       suffix: s,
+      department,
       photo: photo,
       subjects: selectedFacultySubjects.map((subject) => Number(subject.id)),
     };
@@ -5120,18 +5461,12 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("faculty-status-filter")?.value || "";
 
     [...(facultyTbody?.rows || [])].forEach((r) => {
-      const idCell = r.querySelector("td:nth-child(2)");
-      const nameCell = r.querySelector("td:nth-child(3)");
-
       let matchesSearch = true;
       let matchesStatus = true;
 
-      // Check search term against ID and name only
       if (searchTerm) {
-        const idText = idCell ? idCell.textContent.toLowerCase() : "";
-        const nameText = nameCell ? nameCell.textContent.toLowerCase() : "";
-        matchesSearch =
-          idText.includes(searchTerm) || nameText.includes(searchTerm);
+        const searchKey = r.dataset.searchKey || r.textContent.toLowerCase();
+        matchesSearch = searchKey.includes(searchTerm);
       }
 
       const statusText = normalizeStatusValue(r.dataset.status);
@@ -5382,6 +5717,8 @@ document.addEventListener("DOMContentLoaded", () => {
             const ratingText = privacySuppressed
               ? "Privacy protected"
               : evaluation.rating || "N/A";
+            const overallScore = Number(evaluation.average_score) || 0;
+            const overallPercentage = Number(evaluation.percentage_score) || 0;
 
             const row = document.createElement("tr");
             row.dataset.evaluationRow = "true";
@@ -5390,7 +5727,8 @@ document.addEventListener("DOMContentLoaded", () => {
               evaluation.period_label || "Unassigned Period",
               ratingText,
               evaluation.total_responses,
-              Number(evaluation.average_score).toFixed(2),
+              overallScore.toFixed(2),
+              overallPercentage.toFixed(1),
             ]
               .join(" ")
               .toLowerCase();
@@ -5410,7 +5748,7 @@ document.addEventListener("DOMContentLoaded", () => {
             </td>
             <td>
               <div class="score-cell">
-                <span class="score-raw">${privacySuppressed ? "Withheld" : `${Number(evaluation.average_score).toFixed(2)} / 5.00`}</span>
+                <span class="score-raw">${privacySuppressed ? "Withheld" : `${overallScore.toFixed(2)} / 5.00 (${overallPercentage.toFixed(1)}%)`}</span>
               </div>
             </td>
             <td>${privacySuppressed ? "Withheld" : evaluation.total_responses}</td>
@@ -5493,7 +5831,7 @@ document.addEventListener("DOMContentLoaded", () => {
       "reportRatingOverallPercentage",
     );
     if (overallPercentageElement) {
-      overallPercentageElement.textContent = `${overallPercentage}%`;
+      overallPercentageElement.textContent = `${overallPercentage.toFixed(1)}%`;
     }
 
     const donutCanvas = document.getElementById(
@@ -5885,57 +6223,12 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("");
   }
 
-  function formatFeedbackForHtml(feedback) {
-    const text =
-      String(feedback || "No feedback available").trim() ||
-      "No feedback available";
-    return escapeHtml(text).replace(/\n/g, "<br>");
-  }
-
   function formatReportCategoryName(name) {
     const categoryName = String(name || "Uncategorized").trim();
     if (!categoryName || categoryName !== categoryName.toUpperCase())
       return categoryName;
     const sentenceCaseName = categoryName.toLowerCase();
     return sentenceCaseName.charAt(0).toUpperCase() + sentenceCaseName.slice(1);
-  }
-
-  function renderFeedbackComments(reportData) {
-    const feedbackEl = document.getElementById("reportFeedbackText");
-    const feedbackCountEl = document.getElementById("reportFeedbackCount");
-    if (!feedbackEl) return;
-
-    const comments = reportData.privacy_suppressed
-      ? ["Hidden for privacy"]
-      : Array.isArray(reportData.feedback_comments)
-        ? reportData.feedback_comments
-            .map((item) => String(item || "").trim())
-            .filter(Boolean)
-        : String(reportData.all_feedback || reportData.feedback || "")
-            .split(/\n\s*\n/)
-            .map((item) => item.trim())
-            .filter(Boolean);
-
-    const hasComments =
-      comments.length > 0 &&
-      !(comments.length === 1 && comments[0] === "No feedback available");
-    if (feedbackCountEl) {
-      feedbackCountEl.textContent = `${hasComments ? comments.length : 0} ${hasComments && comments.length === 1 ? "comment" : "comments"}`;
-    }
-
-    if (!hasComments) {
-      feedbackEl.innerHTML =
-        '<div class="feedback-loading">No feedback given by students yet.</div>';
-      return;
-    }
-
-    feedbackEl.innerHTML = comments
-      .map(
-        (comment) => `
-    <div class="feedback-comment">${formatFeedbackForHtml(comment)}</div>
-  `,
-      )
-      .join("");
   }
 
   function renderEvaluationDetailsTable(reportData) {
@@ -6071,29 +6364,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const modal = document.getElementById("facultyReportModal");
     const detailsBody = document.getElementById("reportEvaluationDetailsBody");
-    const feedbackEl = document.getElementById("reportFeedbackText");
     const statusElement = document.getElementById("reportOverallStatus");
     const overallPercentElement = document.getElementById(
       "reportOverallPercentage",
     );
     const categoryCountEl = document.getElementById("reportCategoryCount");
-    const feedbackCountEl = document.getElementById("reportFeedbackCount");
     const categoryListEl = document.getElementById("reportCategoryList");
 
     if (detailsBody) {
       detailsBody.innerHTML =
         '<tr><td colspan="4" class="empty-report-cell">Loading categories...</td></tr>';
     }
-    if (feedbackEl) {
-      feedbackEl.innerHTML =
-        '<div class="feedback-loading">Loading feedback...</div>';
-    }
     if (statusElement) {
       statusElement.textContent = "-";
     }
     if (overallPercentElement) overallPercentElement.textContent = "0%";
     if (categoryCountEl) categoryCountEl.textContent = "0 categories";
-    if (feedbackCountEl) feedbackCountEl.textContent = "0 comments";
     if (categoryListEl)
       categoryListEl.innerHTML =
         '<span class="category-list-empty">Loading categories...</span>';
@@ -6176,7 +6462,6 @@ document.addEventListener("DOMContentLoaded", () => {
           }
 
           renderEvaluationDetailsTable(data.data);
-          renderFeedbackComments(data.data);
 
           // Show modal
           console.log("Modal element found:", modal);
@@ -6270,8 +6555,7 @@ document.addEventListener("DOMContentLoaded", () => {
       totalResponses: currentFacultyData.total_responses,
       privacySuppressed: Boolean(currentFacultyData.privacy_suppressed),
       evaluationDetails: currentFacultyData.evaluation_details || [],
-      feedback: "",
-      allFeedback: currentFacultyData.all_feedback || "No feedback available",
+      includeStudentFeedback: false,
     };
 
     // Send to server for PDF generation
@@ -6377,7 +6661,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
     if (programs.length === 0) {
       list.innerHTML =
-        '<div class="program-progress-empty">No programs available</div>';
+        '<div class="program-progress-empty">No Program Available yet</div>';
     } else {
       list.innerHTML = programs
         .map((program) => {
@@ -11379,6 +11663,8 @@ document.addEventListener("DOMContentLoaded", function () {
       filterArchivedAcademicYears();
     }
   }
+
+  window.closeArchivedAcademicYearView = closeArchivedAcademicYearView;
 
   closeArchivedAcademicYearBtn?.addEventListener(
     "click",

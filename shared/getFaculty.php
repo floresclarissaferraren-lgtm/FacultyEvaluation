@@ -13,6 +13,12 @@ try {
         "status",
         'VARCHAR(20) NOT NULL DEFAULT "active"',
     );
+    ensureColumnExists(
+        $conn,
+        "add_faculties",
+        "department",
+        "VARCHAR(100) NOT NULL DEFAULT ''",
+    );
 
     ensureEvaluationsSchema($conn);
     ensureClassPeriodColumn($conn);
@@ -248,6 +254,7 @@ try {
                 f.suffix,
                 f.photo,
                 f.status,
+                f.department,
                 fs.subject_id,
                 0 AS class_id,
                 NULL AS class_year_level,
@@ -279,6 +286,7 @@ try {
                 f.suffix,
                 f.photo,
                 f.status,
+                f.department,
                 fs.subject_id,
                 0 AS class_id,
                 NULL AS class_year_level,
@@ -378,6 +386,7 @@ try {
                     "suffix" => $row["suffix"] ?? "",
                     "photo" => $row["photo"] ?? "",
                     "status" => $row["status"] ?? "active",
+                    "department" => $row["department"] ?? "",
                     "subjects" => [],
                     "subject_codes" => [],
                 ];

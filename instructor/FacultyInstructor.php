@@ -19,7 +19,12 @@ $evaluation_ongoing = isEvaluationOngoing($conn);
 error_log("Faculty ID from session: " . $faculty_id);
 
 $stmt = $conn->prepare(
-    "SELECT faculty_id, firstname, lastname, suffix, email, status, photo FROM add_faculties WHERE id = ?",
+    "SELECT faculty_id, firstname, lastname, suffix, email, status, photo,
+        EXISTS (
+            SELECT 1 FROM department_heads dh WHERE dh.faculty_id = add_faculties.id
+        ) AS is_department_head
+     FROM add_faculties
+     WHERE id = ?",
 );
 $stmt->bind_param("i", $faculty_id);
 $stmt->execute();
@@ -30,6 +35,7 @@ $faculty_email = ""; // Default fallback
 $faculty_faculty_id = ""; // Default fallback
 $faculty_status = "active";
 $faculty_photo = ""; // Default fallback
+$is_department_head = false;
 
 if ($result->num_rows === 1) {
     $faculty = $result->fetch_assoc();
@@ -61,6 +67,7 @@ if ($result->num_rows === 1) {
     $faculty_faculty_id = $faculty["faculty_id"] ?? "";
     $faculty_status = strtolower($faculty["status"] ?? "active");
     $faculty_photo = $faculty["photo"] ?? "";
+    $is_department_head = (int) ($faculty["is_department_head"] ?? 0) === 1;
 } else {
     error_log(
         "No faculty found with ID: " .
@@ -176,6 +183,40 @@ if ($subjectStmt) {
         </div>
       </div>
       <hr class="dropdown-divider">
+      <?php if ($is_department_head): ?>
+      <section class="role-switcher" aria-label="Switch role">
+        <div class="role-switcher-heading">
+          <span>SWITCH ROLE</span>
+          <span class="role-count">2 roles</span>
+        </div>
+        <div class="role-switcher-options">
+          <div class="role-switcher-option is-active" aria-current="page">
+            <span class="role-switcher-icon"><i class="ph ph-user"></i></span>
+            <span class="role-switcher-copy">
+              <strong>Faculty</strong>
+              <small>Teaching workspace</small>
+            </span>
+            <i class="ph ph-check-circle role-switcher-check" aria-hidden="true"></i>
+          </div>
+          <form method="post" action="../shared/switch_dashboard_role.php">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(
+                csrfToken(),
+                ENT_QUOTES,
+                "UTF-8",
+            ) ?>">
+            <input type="hidden" name="role" value="department_head">
+            <button type="submit" class="role-switcher-option">
+              <span class="role-switcher-icon"><i class="ph ph-buildings"></i></span>
+              <span class="role-switcher-copy">
+                <strong>Department Head</strong>
+                <small>Management workspace</small>
+              </span>
+            </button>
+          </form>
+        </div>
+      </section>
+      <hr class="dropdown-divider">
+      <?php endif; ?>
       <a href="#" onclick="showProfile(event)">
         <i class="ph ph-user"></i> Profile
       </a>
@@ -342,10 +383,24 @@ if ($subjectStmt) {
         <div class="modern-input-group has-toggle">
           <label class="password-field-label" for="newPass">New Password</label>
           <div class="input-wrap">
-            <input type="password" id="newPass" required>
+            <input type="password" id="newPass" required aria-describedby="passwordStrength newPassError">
             <div class="password-toggle" onclick="togglePassword('newPass', this)">
               <i class="ph ph-eye-slash"></i>
             </div>
+          </div>
+          <div class="password-strength is-empty" id="passwordStrength">
+            <div class="password-strength-meter" aria-hidden="true">
+              <span class="password-strength-segment"></span>
+              <span class="password-strength-segment"></span>
+              <span class="password-strength-segment"></span>
+            </div>
+            <p class="password-strength-status" id="passwordStrengthStatus" aria-live="polite">Password strength</p>
+            <p class="password-strength-heading">Password must have:</p>
+            <ul class="password-strength-rules">
+              <li data-password-rule="length"><i class="ph ph-x-circle" aria-hidden="true"></i>At least 8 characters</li>
+              <li data-password-rule="number"><i class="ph ph-x-circle" aria-hidden="true"></i>At least 1 number</li>
+              <li data-password-rule="uppercase"><i class="ph ph-x-circle" aria-hidden="true"></i>At least 1 uppercase</li>
+            </ul>
           </div>
           <small id="newPassError" class="error-message"></small>
         </div>

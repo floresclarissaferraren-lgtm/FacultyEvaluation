@@ -16,6 +16,50 @@ ensureColumnExists(
     "status",
     'VARCHAR(20) NOT NULL DEFAULT "active"',
 );
+ensureColumnExists(
+    $conn,
+    "add_faculties",
+    "department",
+    "VARCHAR(100) NOT NULL DEFAULT ''",
+);
+
+$department = "";
+if ($action === "add" || $action === "edit") {
+    $department = trim((string) ($data["department"] ?? ""));
+    if ($department === "") {
+        echo json_encode([
+            "success" => false,
+            "message" => "Select a department.",
+        ]);
+        exit();
+    }
+
+    $departmentCheck = $conn->prepare("
+        SELECT 1
+        FROM add_programs
+        WHERE TRIM(department) = ? AND TRIM(department) <> ''
+        LIMIT 1
+    ");
+    if (!$departmentCheck) {
+        echo json_encode([
+            "success" => false,
+            "message" => "Unable to validate department selection.",
+        ]);
+        exit();
+    }
+    $departmentCheck->bind_param("s", $department);
+    $departmentCheck->execute();
+    $departmentCheck->store_result();
+    $departmentExists = $departmentCheck->num_rows > 0;
+    $departmentCheck->close();
+    if (!$departmentExists) {
+        echo json_encode([
+            "success" => false,
+            "message" => "Select a department that exists in Programs.",
+        ]);
+        exit();
+    }
+}
 
 /* =========================
    ADD NEW FACULTY
@@ -94,7 +138,25 @@ if ($action === "add") {
             // Insert with password
             $stmt = $conn->prepare("
                 INSERT INTO add_faculties
-                (faculty_id,email,firstname,lastname,suffix,photo,password)
+                (faculty_id,email,firstname,lastname,suffix,photo,department,password)
+                VALUES (?,?,?,?,?,?,?,?)
+            ");
+            $stmt->bind_param(
+                "ssssssss",
+                $faculty_id,
+                $email,
+                $firstname,
+                $lastname,
+                $suffix,
+                $photo,
+                $department,
+                $hashed_password,
+            );
+        } else {
+            // Insert without password (fallback)
+            $stmt = $conn->prepare("
+                INSERT INTO add_faculties
+                (faculty_id,email,firstname,lastname,suffix,photo,department)
                 VALUES (?,?,?,?,?,?,?)
             ");
             $stmt->bind_param(
@@ -105,23 +167,7 @@ if ($action === "add") {
                 $lastname,
                 $suffix,
                 $photo,
-                $hashed_password,
-            );
-        } else {
-            // Insert without password (fallback)
-            $stmt = $conn->prepare("
-                INSERT INTO add_faculties
-                (faculty_id,email,firstname,lastname,suffix,photo)
-                VALUES (?,?,?,?,?,?)
-            ");
-            $stmt->bind_param(
-                "ssssss",
-                $faculty_id,
-                $email,
-                $firstname,
-                $lastname,
-                $suffix,
-                $photo,
+                $department,
             );
         }
 
@@ -310,18 +356,19 @@ if ($action === "add") {
     try {
         $stmt = $conn->prepare("
         UPDATE add_faculties
-        SET faculty_id=?, email=?, firstname=?, lastname=?, suffix=?, photo=?
+        SET faculty_id=?, email=?, firstname=?, lastname=?, suffix=?, photo=?, department=?
         WHERE id=?
     ");
 
         $stmt->bind_param(
-            "ssssssi",
+            "sssssssi",
             $faculty_id,
             $email,
             $firstname,
             $lastname,
             $suffix,
             $photo,
+            $department,
             $id,
         );
 

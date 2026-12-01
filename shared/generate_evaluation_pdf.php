@@ -87,6 +87,7 @@ $privacySuppressed =
     (string) ($_SESSION["role"] ?? "") === "admin"
         ? false
         : !empty($data["privacySuppressed"]);
+$includeStudentFeedback = $data["includeStudentFeedback"] ?? true;
 
 if ((string) ($_SESSION["role"] ?? "") === "faculty") {
     if (!$isFacultyReport) {
@@ -351,54 +352,58 @@ if (empty($evaluationDetails)) {
     }
 }
 
-$feedbackText =
-    trim((string) ($data["feedback"] ?? "")) !== "" ? $feedback : $allFeedback;
-if ($feedbackText === "") {
-    $feedbackText = "No feedback available";
-}
-
-$comments = array_values(
-    array_filter(
-        array_map("trim", preg_split("/\R{2,}/", $feedbackText) ?: []),
-        static fn($comment) => $comment !== "",
-    ),
-);
-if (empty($comments)) {
-    $comments = [$feedbackText];
-}
-
-$pdf->Ln(4);
-$pdf->SetFillColor(220, 235, 255);
-$pdf->SetTextColor(255, 255, 255);
-$pdf->SetTextColor(20, 40, 100);
-$pdf->SetFont("Arial", "B", 9);
-$pdf->Cell(
-    190,
-    7,
-    "  Student Comments  (" . count($comments) . ")",
-    0,
-    1,
-    "L",
-    true,
-);
-
-$pdf->SetTextColor($textColor[0], $textColor[1], $textColor[2]);
-$pdf->SetFont("Arial", "", 8);
-foreach ($comments as $index => $comment) {
-    if ($pdf->GetY() > 265) {
-        $pdf->AddPage();
+if ($includeStudentFeedback) {
+    $feedbackText =
+        trim((string) ($data["feedback"] ?? "")) !== ""
+            ? $feedback
+            : $allFeedback;
+    if ($feedbackText === "") {
+        $feedbackText = "No feedback available";
     }
-    $pdf->SetFillColor(250, 252, 255);
-    $pdf->SetDrawColor($border[0], $border[1], $border[2]);
-    $pdf->SetX(13);
-    $pdf->MultiCell(
-        184,
-        5,
-        cleanText($index + 1 . ". " . $comment),
+
+    $comments = array_values(
+        array_filter(
+            array_map("trim", preg_split("/\R{2,}/", $feedbackText) ?: []),
+            static fn($comment) => $comment !== "",
+        ),
+    );
+    if (empty($comments)) {
+        $comments = [$feedbackText];
+    }
+
+    $pdf->Ln(4);
+    $pdf->SetFillColor(220, 235, 255);
+    $pdf->SetTextColor(255, 255, 255);
+    $pdf->SetTextColor(20, 40, 100);
+    $pdf->SetFont("Arial", "B", 9);
+    $pdf->Cell(
+        190,
+        7,
+        "  Student Comments  (" . count($comments) . ")",
+        0,
         1,
         "L",
         true,
     );
+
+    $pdf->SetTextColor($textColor[0], $textColor[1], $textColor[2]);
+    $pdf->SetFont("Arial", "", 8);
+    foreach ($comments as $index => $comment) {
+        if ($pdf->GetY() > 265) {
+            $pdf->AddPage();
+        }
+        $pdf->SetFillColor(250, 252, 255);
+        $pdf->SetDrawColor($border[0], $border[1], $border[2]);
+        $pdf->SetX(13);
+        $pdf->MultiCell(
+            184,
+            5,
+            cleanText($index + 1 . ". " . $comment),
+            1,
+            "L",
+            true,
+        );
+    }
 }
 
 // =====================

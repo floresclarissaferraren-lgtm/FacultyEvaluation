@@ -85,6 +85,7 @@ CREATE TABLE `add_faculties` (
   `firstname` varchar(100) DEFAULT NULL,
   `lastname` varchar(100) DEFAULT NULL,
   `suffix` varchar(20) DEFAULT NULL,
+  `department` varchar(100) NOT NULL DEFAULT '',
   `photo` longtext DEFAULT NULL,
   `password` varchar(255) NOT NULL,
   `status` varchar(100) DEFAULT NULL,
@@ -110,6 +111,7 @@ CREATE TABLE `add_programs` (
   `id` int(11) NOT NULL,
   `program_code` varchar(20) NOT NULL,
   `program_name` varchar(100) NOT NULL,
+  `department` varchar(100) NOT NULL DEFAULT '',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -118,14 +120,30 @@ CREATE TABLE `add_programs` (
 -- Dumping data for table `add_programs`
 --
 
-INSERT INTO `add_programs` (`id`, `program_code`, `program_name`, `created_at`, `updated_at`) VALUES
-(110, 'BSA', 'Bachelor of Science in Accountancy', '2026-10-21 11:02:15', '2026-10-21 11:02:15'),
-(111, 'BSIT', 'Bachelor of Science in Information Technology', '2026-10-21 11:02:44', '2026-10-21 11:02:44'),
-(112, 'BSBA', 'Bachelor of Science in Business Administration', '2026-10-21 11:03:07', '2026-10-21 11:03:07'),
-(114, 'BSCS', 'Bachelor of Science in Computer Science', '2026-10-21 11:03:42', '2026-10-21 11:03:42'),
-(115, 'BSCRIM', 'Bachelor of Science in Criminology', '2026-10-21 11:03:52', '2026-10-21 11:03:52'),
-(116, 'BSED', 'Bachelor of Secondary Education', '2026-10-21 21:07:29', '2026-10-21 21:07:29'),
-(117, 'BSTM', 'Bachelor of Science in Tourism Management', '2026-10-21 21:08:42', '2026-10-21 21:08:42');
+INSERT INTO `add_programs` (`id`, `program_code`, `program_name`, `department`, `created_at`, `updated_at`) VALUES
+(110, 'BSA', 'Bachelor of Science in Accountancy', '', '2026-10-21 11:02:15', '2026-10-21 11:02:15'),
+(111, 'BSIT', 'Bachelor of Science in Information Technology', '', '2026-10-21 11:02:44', '2026-10-21 11:02:44'),
+(112, 'BSBA', 'Bachelor of Science in Business Administration', '', '2026-10-21 11:03:07', '2026-10-21 11:03:07'),
+(114, 'BSCS', 'Bachelor of Science in Computer Science', '', '2026-10-21 11:03:42', '2026-10-21 11:03:42'),
+(115, 'BSCRIM', 'Bachelor of Science in Criminology', '', '2026-10-21 11:03:52', '2026-10-21 11:03:52'),
+(116, 'BSED', 'Bachelor of Secondary Education', '', '2026-10-21 21:07:29', '2026-10-21 21:07:29'),
+(117, 'BSTM', 'Bachelor of Science in Tourism Management', '', '2026-10-21 21:08:42', '2026-10-21 21:08:42');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `department_heads`
+--
+
+CREATE TABLE `department_heads` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `faculty_id` int(11) NOT NULL,
+  `department` varchar(100) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `department_heads_faculty_unique` (`faculty_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -214,7 +232,7 @@ CREATE TABLE `add_subjects` (
   `subject_code` varchar(20) NOT NULL,
   `subject_desc` varchar(150) NOT NULL,
   `year_level` varchar(10) NOT NULL,
-  `semester` enum('1st Semester','2nd Semester') DEFAULT '2nd Semester',
+  `semester` enum('1st Semester','2nd Semester','Summer') NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -868,6 +886,12 @@ ALTER TABLE `student_subject_classes`
 --
 -- Constraints for dumped tables
 --
+
+--
+-- Constraints for table `department_heads`
+--
+ALTER TABLE `department_heads`
+  ADD CONSTRAINT `department_heads_faculty_fk` FOREIGN KEY (`faculty_id`) REFERENCES `add_faculties` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `add_classes`

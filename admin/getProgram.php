@@ -4,9 +4,18 @@ requireRole("admin");
 include __DIR__ . "/../shared/connect.php";
 
 header("Content-Type: application/json");
+require_once __DIR__ . "/../shared/ensure_schema_column.php";
+
+ensureColumnExists(
+    $conn,
+    "add_programs",
+    "department",
+    "VARCHAR(100) NOT NULL DEFAULT ''",
+    "program_name",
+);
 
 $query = "
-    SELECT p.id, p.program_code, p.program_name,
+    SELECT p.id, p.program_code, p.program_name, p.department,
         (
             SELECT COUNT(*)
             FROM add_students st

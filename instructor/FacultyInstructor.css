@@ -305,6 +305,118 @@ h6,
   border-top: 1px solid #e2e8f0;
 }
 
+.role-switcher {
+  padding: 14px 14px 12px;
+}
+
+.role-switcher-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px 10px;
+  color: #64748b;
+  font:
+    700 12px/1.2 "Poppins",
+    sans-serif;
+  letter-spacing: 0.6px;
+}
+
+.role-count {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.role-switcher-options,
+.role-switcher-options form {
+  display: grid;
+  gap: 6px;
+}
+
+.dropdown-menu .role-switcher-option {
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: #fff;
+  color: #334155;
+  text-align: left;
+  cursor: pointer;
+  font-family: "Poppins", sans-serif;
+}
+
+.dropdown-menu .role-switcher-option:hover,
+.dropdown-menu .role-switcher-option.is-active {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.dropdown-menu .role-switcher-option.is-active {
+  cursor: default;
+}
+
+.role-switcher-icon {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 42px;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #3b82f6;
+}
+
+.role-switcher-option.is-active .role-switcher-icon {
+  background: #2f80df;
+  color: #fff;
+}
+
+.role-switcher-icon i {
+  font-size: 21px;
+}
+
+.role-switcher-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.role-switcher-copy strong {
+  overflow: hidden;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role-switcher-option.is-active .role-switcher-copy strong {
+  color: #1d4ed8;
+}
+
+.role-switcher-copy small {
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.role-switcher-check {
+  color: #3b82f6;
+  font-size: 20px;
+}
+
 .dropdown-menu .logout-link {
   color: #dc2626;
   border-radius: 0 0 10px 10px;
@@ -3962,4 +4074,83 @@ body {
   .psm-header-actions .psm-download-btn {
     font-size: clamp(12px, 2vw, 13px) !important;
   }
+}
+
+#passwordForm .password-strength {
+  margin: 8px 0 2px;
+}
+
+#passwordForm .password-strength-meter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+#passwordForm .password-strength:not(.show-rules) {
+  display: none;
+}
+
+#passwordForm .password-strength-segment {
+  height: 5px;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+
+#passwordForm .password-strength-segment.is-filled {
+  background: #ef4444;
+}
+
+#passwordForm .password-strength.is-strong
+  .password-strength-segment.is-filled {
+  background: #16a34a;
+}
+
+#passwordForm .password-strength-status {
+  margin: 6px 0 9px;
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#passwordForm .password-strength.is-empty .password-strength-status {
+  color: #64748b;
+}
+
+#passwordForm .password-strength.is-strong .password-strength-status {
+  color: #15803d;
+}
+
+#passwordForm .password-strength-heading {
+  margin: 0 0 5px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#passwordForm .password-strength-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#passwordForm .password-strength-rules li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+#passwordForm .password-strength-rules li i {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+#passwordForm .password-strength-rules li.is-met,
+#passwordForm .password-strength-rules li.is-met i {
+  color: #16a34a;
 }

@@ -174,53 +174,6 @@ try {
             )
             : 0.0;
 
-    // Get all feedback comments for this faculty.
-    $feedback_comments = [];
-    if (!$privacySuppressed) {
-        $feedback_query = "SELECT e.feedback
-                    FROM evaluations e
-                    WHERE e.faculty_id = ?
-                    {$subjectWhere}
-                    {$periodWhere}
-                    AND e.feedback IS NOT NULL
-                    AND TRIM(e.feedback) != ''
-                    ORDER BY e.updated_at DESC, e.created_at DESC";
-        $feedback_stmt = $conn->prepare($feedback_query);
-        if ($subject_id > 0 && $period_id > 0) {
-            $feedback_stmt->bind_param(
-                "iiii",
-                $faculty_id,
-                $subject_id,
-                $classFilter,
-                $period_id,
-            );
-        } elseif ($subject_id > 0) {
-            $feedback_stmt->bind_param(
-                "iii",
-                $faculty_id,
-                $subject_id,
-                $classFilter,
-            );
-        } elseif ($period_id > 0) {
-            $feedback_stmt->bind_param("ii", $faculty_id, $period_id);
-        } else {
-            $feedback_stmt->bind_param("i", $faculty_id);
-        }
-        $feedback_stmt->execute();
-        $feedback_result = $feedback_stmt->get_result();
-
-        while ($feedback_row = $feedback_result->fetch_assoc()) {
-            $feedback_comments[] = trim($feedback_row["feedback"]);
-        }
-        $feedback_stmt->close();
-    }
-
-    $all_feedback = $privacySuppressed
-        ? "Hidden for privacy"
-        : (empty($feedback_comments)
-            ? "No feedback available"
-            : implode("\n\n", $feedback_comments));
-
     // Get evaluation details by category with weights (real-time).
     $category_stats = $privacySuppressed
         ? []
@@ -245,7 +198,6 @@ try {
             "responses" => $cat["responses"],
             "weight" => $cat["weight"],
             "normalised_weight" => $cat["normalised_weight"],
-            "all_feedback" => $all_feedback,
         ];
         $category_totals[] = [
             "category_name" => $cat["category_name"],
@@ -324,8 +276,6 @@ try {
         "evaluation_period" => $periodText,
         "evaluation_details" => $evaluation_details,
         "category_totals" => $category_totals,
-        "all_feedback" => $all_feedback,
-        "feedback_comments" => $feedback_comments,
         "privacy_suppressed" => $privacySuppressed,
     ];
 

@@ -170,6 +170,11 @@ include __DIR__ . "/totalstudents_dashcount.php";
           <i class="ph ph-student"></i>
           <span>Student</span>
         </a>
+        <a href="#" data-section="department-heads-section" data-tooltip="Department Head" aria-label="Department Head"
+           onclick="showSection('department-heads-section', event)">
+          <i class="ph ph-identification-card"></i>
+          <span>Department Head</span>
+        </a>
         <a href="#" data-section="criteria-section" data-tooltip="Evaluation Criteria" aria-label="Evaluation Criteria"
            onclick="showSection('criteria-section', event)">
           <i class="ph ph-clipboard-text"></i>
@@ -458,6 +463,8 @@ include __DIR__ . "/totalstudents_dashcount.php";
       <small id="program-code-message" class="program-validation-message" style="display:none;"></small>
       <label for="program-name">Program Name</label>
       <input type="text" id="program-name" placeholder="eg. Bachelor of Information Technology">
+      <label for="program-department">Department</label>
+      <input type="text" id="program-department" placeholder="eg. College of Engineering and Technology">
       <button id="save-program-btn" class="submit-btn">SAVE PROGRAM</button>
     </div>
   </div>
@@ -783,7 +790,7 @@ include __DIR__ . "/totalstudents_dashcount.php";
         <div class="search-filters-container">
           <div class="search-wrapper">
             <button class="search-btn"><i class="ph ph-magnifying-glass"></i></button>
-            <input id="faculty-search" placeholder="Search ID or Name...">
+            <input id="faculty-search" placeholder="Search ID, Name or Department...">
           </div>
           <div class="program-filter-wrapper">
             <i class="ph ph-funnel"></i>
@@ -805,7 +812,7 @@ include __DIR__ . "/totalstudents_dashcount.php";
       <div class="table-scroll-container">
         <table class="faculties-table">
           <thead>
-            <tr><th>ID</th><th>Name</th><th>Subjects</th><th>Status</th><th>Action</th></tr>
+            <tr><th>ID</th><th>Name</th><th>Department</th><th>Subjects</th><th>Status</th><th>Action</th></tr>
           </thead>
           <tbody></tbody>
         </table>
@@ -829,7 +836,7 @@ include __DIR__ . "/totalstudents_dashcount.php";
     <div class="table-scroll-container">
       <table class="faculties-table archived-faculties-table">
         <thead>
-          <tr><th>ID</th><th>Name</th><th>Subject</th><th>Action</th></tr>
+          <tr><th>ID</th><th>Name</th><th>Department</th><th>Subject</th><th>Action</th></tr>
         </thead>
         <tbody></tbody>
       </table>
@@ -859,7 +866,7 @@ include __DIR__ . "/totalstudents_dashcount.php";
         </div>
         <input type="file" id="faculty-photo" accept=".jpg,.jpeg,image/jpeg,image/png" hidden>
       </div>
-      
+
       <div class="form-row">
         <label>ID <input id="faculty-number" placeholder="FC-123456" minlength="9" maxlength="9" pattern="FC-[0-9]{6}" required></label>
         <label>Email <input type="email" id="faculty-email" placeholder="eg. faculty@email.com"></label>
@@ -880,7 +887,15 @@ include __DIR__ . "/totalstudents_dashcount.php";
         </label>
       </div>
       
-            
+      <div class="form-row">
+        <div>
+          <label for="faculty-department">Department</label>
+          <select id="faculty-department" required>
+            <option value="">-- Select Department --</option>
+          </select>
+        </div>
+      </div>
+
       <div class="section-box">
         <div id="faculty-subjects-list" class="subjects-list">
           <div class="subject-section-heading">
@@ -1223,6 +1238,54 @@ include __DIR__ . "/totalstudents_dashcount.php";
         <button type="button" id="cancel-subject-selection" class="cancel-btn">Cancel</button>
         <button type="button" id="confirm-subject-selection" class="submit-btn">Add Selected Subjects</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Department Heads Section ===================== -->
+<div id="department-heads-section" class="section" style="display:none;">
+  <div class="department-heads-container">
+    <div class="section-header">
+      <div class="header-title-section">
+        <h2>Department Heads</h2>
+      </div>
+      <button type="button" class="add-department-head-btn button-gradient" id="addDepartmentHeadBtn">
+        <i class="ph ph-plus"></i> Add Department Head
+      </button>
+    </div>
+    <div id="departmentHeadsList" class="department-heads-grid" aria-live="polite">
+      <div class="admin-empty-state">Loading department heads...</div>
+    </div>
+  </div>
+</div>
+
+<div id="departmentHeadModal" class="modal" style="display:none;">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="departmentHeadModalTitle">ADD DEPARTMENT HEAD</h3>
+      <span class="close-btn">&times;</span>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div>
+          <label for="departmentHeadFaculty">Faculty Member</label>
+          <select id="departmentHeadFaculty" required>
+            <option value="">-- Select Faculty --</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label for="departmentHeadDepartmentDisplay">Department</label>
+          <input
+            type="text"
+            id="departmentHeadDepartmentDisplay"
+            placeholder="Automatically set from selected faculty"
+            readonly
+          >
+        </div>
+      </div>
+      <button type="button" id="saveDepartmentHeadBtn" class="submit-btn">SAVE DEPARTMENT HEAD</button>
     </div>
   </div>
 </div>
@@ -1864,18 +1927,6 @@ include __DIR__ . "/totalstudents_dashcount.php";
         </div>
       </div>
 
-      <div class="feedback-section">
-        <div class="report-section-title compact">
-          <div>
-            <h4>Student Feedback</h4>
-            <p>Comments submitted by students for this faculty.</p>
-          </div>
-          <span id="reportFeedbackCount" class="section-count">0 comments</span>
-        </div>
-        <div id="reportFeedbackText" class="feedback-list">
-          <div class="feedback-loading">Loading feedback...</div>
-        </div>
-      </div>
     </div>
   </div>
 </div>

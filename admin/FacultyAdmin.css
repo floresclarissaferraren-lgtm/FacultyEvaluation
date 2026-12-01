@@ -173,6 +173,17 @@ body :not([class*="ph-"]):not([class*="fa-"]):not(.material-icons):not(svg) {
   padding-right: 6px;
 }
 
+#programs-section .programs-cards-container > .admin-empty-state {
+  grid-column: 1 / -1;
+  min-height: 64px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 10px 16px !important;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
 @media (max-width: 1600px) {
   .programs-cards-container {
     grid-template-columns: repeat(3, 1fr);
@@ -1938,7 +1949,7 @@ main.full {
   border-radius: 0 0 12px 12px;
 }
 
-@media (max-width: 1250px) {
+@media (max-width: 1023px) {
   #students-section .student-page-heading {
     align-items: flex-start;
   }
@@ -4505,19 +4516,22 @@ table.evaluation-table .view-btn:hover {
 }
 
 #addFacultyModal .modal-content,
-#addStudentModal .modal-content {
+#addStudentModal .modal-content,
+#departmentHeadModal .modal-content {
   max-width: 900px;
   width: 90%;
 }
 
 @media (max-width: 768px) {
   #addFacultyModal,
-  #addStudentModal {
+  #addStudentModal,
+  #departmentHeadModal {
     padding: var(--spacing-xs);
   }
 
   #addFacultyModal .modal-content,
-  #addStudentModal .modal-content {
+  #addStudentModal .modal-content,
+  #departmentHeadModal .modal-content {
     max-width: 900px;
     width: 90%;
     margin: 0 auto;
@@ -4528,7 +4542,8 @@ table.evaluation-table .view-btn:hover {
   }
 
   #addFacultyModal .modal-body,
-  #addStudentModal .modal-body {
+  #addStudentModal .modal-body,
+  #departmentHeadModal .modal-body {
     padding: var(--spacing-md);
     overflow-y: auto;
     max-height: calc(90vh - 140px);
@@ -4536,7 +4551,8 @@ table.evaluation-table .view-btn:hover {
   }
 
   #addFacultyModal .form-row,
-  #addStudentModal .form-row {
+  #addStudentModal .form-row,
+  #departmentHeadModal .form-row {
     flex-direction: column;
     gap: var(--spacing-xs);
   }
@@ -4544,7 +4560,9 @@ table.evaluation-table .view-btn:hover {
   #addFacultyModal input,
   #addStudentModal input,
   #addFacultyModal select,
-  #addStudentModal select {
+  #addStudentModal select,
+  #departmentHeadModal input,
+  #departmentHeadModal select {
     width: 100%;
     font-size: 0.875rem;
   }
@@ -4552,12 +4570,14 @@ table.evaluation-table .view-btn:hover {
 
 @media (max-width: 480px) {
   #addFacultyModal,
-  #addStudentModal {
+  #addStudentModal,
+  #departmentHeadModal {
     padding: var(--spacing-xs);
   }
 
   #addFacultyModal .modal-content,
-  #addStudentModal .modal-content {
+  #addStudentModal .modal-content,
+  #departmentHeadModal .modal-content {
     max-width: 900px;
     width: 95%;
     margin: 0 auto;
@@ -4568,7 +4588,8 @@ table.evaluation-table .view-btn:hover {
   }
 
   #addFacultyModal .modal-body,
-  #addStudentModal .modal-body {
+  #addStudentModal .modal-body,
+  #departmentHeadModal .modal-body {
     padding: var(--spacing-sm);
     overflow-y: auto;
     max-height: calc(95vh - 120px);
@@ -4582,7 +4603,8 @@ table.evaluation-table .view-btn:hover {
 }
 
 #addFacultyModal .modal-body,
-#addStudentModal .modal-body {
+#addStudentModal .modal-body,
+#departmentHeadModal .modal-body {
   padding: var(--spacing-lg);
   gap: var(--spacing-sm);
 }
@@ -4594,7 +4616,8 @@ table.evaluation-table .view-btn:hover {
 }
 
 #addFacultyModal .form-row,
-#addStudentModal .form-row {
+#addStudentModal .form-row,
+#departmentHeadModal .form-row {
   gap: var(--spacing-xs);
   margin-bottom: var(--spacing-xs);
 }
@@ -4602,7 +4625,9 @@ table.evaluation-table .view-btn:hover {
 #addFacultyModal input,
 #addStudentModal input,
 #addFacultyModal select,
-#addStudentModal select {
+#addStudentModal select,
+#departmentHeadModal input,
+#departmentHeadModal select {
   padding: var(--spacing-sm);
   font-size: 0.8125rem;
 }
@@ -6307,7 +6332,9 @@ table.evaluation-table .view-btn:hover {
 }
 
 #addStudentModal input,
-#addStudentModal select {
+#addStudentModal select,
+#departmentHeadModal input,
+#departmentHeadModal select {
   margin-top: var(--spacing-xs);
   padding: 12px 16px;
   border: 2px solid #e2e8f0;
@@ -6394,6 +6421,8 @@ table.evaluation-table .view-btn:hover {
 #addFacultyModal input:hover,
 #addStudentModal input:hover,
 #addStudentModal select:hover,
+#departmentHeadModal input:hover,
+#departmentHeadModal select:hover,
 #class-year:hover,
 #class-block:hover,
 #subject-semester:hover,
@@ -6413,7 +6442,9 @@ table.evaluation-table .view-btn:hover {
 }
 
 #addStudentModal input:focus,
-#addStudentModal select:focus {
+#addStudentModal select:focus,
+#departmentHeadModal input:focus,
+#departmentHeadModal select:focus {
   border-color: #3b82f6;
   box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
   transform: translateY(-1px);
@@ -9969,12 +10000,14 @@ body:has(> main > #dashboard-section[style*="display: none"])
   border-top: 1px solid var(--neutral-200);
 }
 
-#addStudentModal .modal-content {
+#addStudentModal .modal-content,
+#departmentHeadModal .modal-content {
   max-height: 95vh;
   overflow-y: visible;
 }
 
-#addStudentModal .modal-body {
+#addStudentModal .modal-body,
+#departmentHeadModal .modal-body {
   max-height: calc(95vh - 140px);
   overflow-y: auto;
   padding-bottom: 20px;
@@ -12267,7 +12300,8 @@ tr:hover td {
 }
 
 #addFacultyModal .modal-content,
-#addStudentModal .modal-content {
+#addStudentModal .modal-content,
+#departmentHeadModal .modal-content {
   width: min(900px, 94vw);
   max-width: 600px;
   margin: 0 auto;
@@ -12279,7 +12313,8 @@ tr:hover td {
 
 @media (max-width: 768px) {
   #addFacultyModal .form-row,
-  #addStudentModal .form-row {
+  #addStudentModal .form-row,
+  #departmentHeadModal .form-row {
     flex-direction: row !important;
     gap: var(--spacing-sm);
   }
@@ -13219,23 +13254,20 @@ input[type="range"] {
 }
 
 #facultyReportModal .report-modal-body::-webkit-scrollbar,
-#facultyReportModal .evaluation-details-table-wrap::-webkit-scrollbar,
-#facultyReportModal .feedback-list::-webkit-scrollbar {
+#facultyReportModal .evaluation-details-table-wrap::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
 #facultyReportModal .report-modal-body::-webkit-scrollbar-track,
-#facultyReportModal .evaluation-details-table-wrap::-webkit-scrollbar-track,
-#facultyReportModal .feedback-list::-webkit-scrollbar-track {
+#facultyReportModal .evaluation-details-table-wrap::-webkit-scrollbar-track {
   background: linear-gradient(135deg, var(--neutral-100), var(--neutral-200));
   border-radius: 6px;
   border: 1px solid var(--border-color);
 }
 
 #facultyReportModal .report-modal-body::-webkit-scrollbar-thumb,
-#facultyReportModal .evaluation-details-table-wrap::-webkit-scrollbar-thumb,
-#facultyReportModal .feedback-list::-webkit-scrollbar-thumb {
+#facultyReportModal .evaluation-details-table-wrap::-webkit-scrollbar-thumb {
   background: linear-gradient(135deg, var(--primary-600), var(--primary-700));
   border-radius: 6px;
   border: 2px solid var(--neutral-100);
@@ -13243,9 +13275,7 @@ input[type="range"] {
 }
 
 #facultyReportModal .report-modal-body::-webkit-scrollbar-thumb:hover,
-#facultyReportModal
-  .evaluation-details-table-wrap::-webkit-scrollbar-thumb:hover,
-#facultyReportModal .feedback-list::-webkit-scrollbar-thumb:hover {
+#facultyReportModal .evaluation-details-table-wrap::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(135deg, var(--primary-700), var(--primary-800));
 }
 
@@ -13731,41 +13761,6 @@ input[type="range"] {
   background: #60a5fa;
   border-radius: 999px;
   transition: width 0.35s ease;
-}
-
-#facultyReportModal .feedback-section {
-  margin-top: 16px;
-  padding: 13px;
-  background: #ffffff;
-  border-radius: 10px;
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  box-shadow: 0 5px 16px rgba(30, 64, 175, 0.05);
-}
-
-#facultyReportModal .feedback-section h4 {
-  margin: 0;
-}
-
-#facultyReportModal .feedback-list {
-  max-height: 200px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-#facultyReportModal .feedback-comment {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 10px 12px;
-  color: #334155;
-  font-size: 0.8rem;
-  line-height: 1.5;
-}
-
-#facultyReportModal .feedback-loading {
-  color: #6b7280;
 }
 
 #facultyReportModal .report-badge {
@@ -14375,18 +14370,24 @@ main {
    FACULTY TABLE — Final Corrections
    ==================================================================================================================================== */
 
-/* Keep the faculty name + email left aligned */
+/* Keep the faculty name and department columns left aligned */
+.faculties-table td:nth-child(2),
 .faculties-table td:nth-child(3) {
   text-align: left !important;
 }
 
-.faculties-table td:nth-child(3) > div {
+.faculties-table td:nth-child(2) > div {
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-start !important;
   justify-content: center !important;
 }
 
+.faculties-table td:nth-child(2) > .faculty-name-cell {
+  flex-direction: row !important;
+}
+
+.faculties-table thead th:nth-child(2),
 .faculties-table thead th:nth-child(3) {
   text-align: left !important;
 }
@@ -17568,6 +17569,7 @@ table thead th {
 #addSubjectMainModal .submit-btn:hover,
 #addFacultyModal .submit-btn:hover,
 #addStudentModal .submit-btn:hover,
+#departmentHeadModal .submit-btn:hover,
 #subjectSelectionModal .submit-btn:hover,
 #facultySubjectSelectionModal .submit-btn:hover,
 #addCategoryModal .submit-btn:hover,
@@ -17587,6 +17589,7 @@ table thead th {
 #addSubjectMainModal .modal-header,
 #addFacultyModal .modal-header,
 #addStudentModal .modal-header,
+#departmentHeadModal .modal-header,
 #subjectSelectionModal .modal-header,
 #facultySubjectSelectionModal .modal-header,
 #addCategoryModal .modal-header,
@@ -17643,6 +17646,7 @@ table thead th {
 #addSubjectMainModal .submit-btn,
 #addFacultyModal .submit-btn,
 #addStudentModal .submit-btn,
+#departmentHeadModal .submit-btn,
 #subjectSelectionModal .submit-btn,
 #facultySubjectSelectionModal .submit-btn,
 #addCategoryModal .submit-btn,
@@ -23919,7 +23923,8 @@ button:not(:disabled):hover svg {
 #addCategoryModal .modal-header,
 #addAcademicYearModal .modal-header,
 #addFacultyModal .modal-header,
-#addStudentModal .modal-header {
+#addStudentModal .modal-header,
+#departmentHeadModal .modal-header {
   align-items: center;
   background: #fff !important;
   color: #1e3a5f !important;
@@ -23932,7 +23937,8 @@ button:not(:disabled):hover svg {
 #addCategoryModal .modal-header h3,
 #addAcademicYearModal .modal-header h3,
 #addFacultyModal .modal-header h3,
-#addStudentModal .modal-header h3 {
+#addStudentModal .modal-header h3,
+#departmentHeadModal .modal-header h3 {
   color: #1e3a5f !important;
   font-size: 0.9rem;
 }
@@ -23947,13 +23953,18 @@ button:not(:disabled):hover svg {
   font-size: 0.75rem;
 }
 
+#departmentHeadModal .modal-body label {
+  font-size: 0.75rem;
+}
+
 #addSubjectModal .modal-header .close-btn,
 #addSubjectMainModal .modal-header .close-btn,
 #addClassModal .modal-header .close-btn,
 #addCategoryModal .modal-header .close-btn,
 #addAcademicYearModal .modal-header .close-btn,
 #addFacultyModal .modal-header .close-btn,
-#addStudentModal .modal-header .close-btn {
+#addStudentModal .modal-header .close-btn,
+#departmentHeadModal .modal-header .close-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -23973,7 +23984,8 @@ button:not(:disabled):hover svg {
 #addCategoryModal .modal-header .close-btn:hover,
 #addAcademicYearModal .modal-header .close-btn:hover,
 #addFacultyModal .modal-header .close-btn:hover,
-#addStudentModal .modal-header .close-btn:hover {
+#addStudentModal .modal-header .close-btn:hover,
+#departmentHeadModal .modal-header .close-btn:hover {
   border: 0;
   background: transparent;
   color: #1d4ed8 !important;
@@ -33520,7 +33532,7 @@ body:has(> main > #dashboard-section.admin-section-loading)
   box-shadow: none;
 }
 
-@media (max-width: 1250px) {
+@media (max-width: 1023px) {
   #students-section .student-page-heading {
     align-items: flex-start;
     flex-direction: column;
@@ -33762,7 +33774,7 @@ body:has(> main > #dashboard-section.admin-section-loading)
   padding-left: 12px;
 }
 
-@media (max-width: 1250px) {
+@media (max-width: 1023px) {
   #students-section .student-page-heading h1 {
     flex-wrap: wrap;
   }
@@ -34000,7 +34012,7 @@ body:has(> main > #dashboard-section.admin-section-loading)
   white-space: nowrap;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   #academic-year-section .academic-year-page-heading {
     align-items: flex-start;
     flex-direction: column;
@@ -34576,15 +34588,23 @@ body:has(> main > #dashboard-section.admin-section-loading)
 }
 
 #manage-section.manage-year-overview .program-badge {
-  width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-width: 44px;
+  max-width: 100%;
   height: 44px;
-  flex-basis: 44px;
+  flex: 0 0 auto;
+  padding: 0 10px;
   border: 1px solid #dce7f7;
   border-radius: 10px;
   background: #f1f6ff;
   color: #1e3a8a;
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 #manage-section.manage-year-overview .program-info h2 {
@@ -34884,15 +34904,7 @@ main > .section,
   max-width: 100%;
 }
 
-@media (min-width: 769px) and (max-width: 992px) {
-  .sidebar {
-    width: 220px;
-  }
-
-  .sidebar.collapsed {
-    width: 72px;
-  }
-
+@media (min-width: 769px) and (max-width: 1100px) {
   main {
     padding-right: 14px;
     padding-left: 14px;
@@ -34921,6 +34933,16 @@ main > .section,
   #students-section .student-heading-actions {
     min-width: 0;
     flex-wrap: wrap;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 992px) {
+  .sidebar {
+    width: 220px;
+  }
+
+  .sidebar.collapsed {
+    width: 72px;
   }
 }
 
@@ -36102,7 +36124,7 @@ main > .section,
   }
 }
 
-@media (min-width: 769px) and (max-width: 1500px) {
+@media (min-width: 769px) and (max-width: 1023px) {
   #students-section > .student-table-box > .student-page-heading {
     flex-wrap: wrap !important;
     row-gap: 8px !important;
@@ -38986,12 +39008,25 @@ main > .section,
 #programs-section #programsCardsContainer .program-student-count {
   display: block;
   width: 100%;
-  margin-top: auto;
-  padding-top: 6px;
+  margin-top: 14px;
   color: #9ca3af;
   font-size: 12px;
   font-weight: 400;
   line-height: 1.35;
+}
+
+#programs-section #programsCardsContainer .program-department {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #eef4ff;
+  color: #526987;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 #programs-section #programsCardsContainer .program-card-actions {
@@ -39004,6 +39039,182 @@ main > .section,
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+#department-heads-section .department-heads-container {
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+#department-heads-section .section-header {
+  padding: 0 0 16px;
+}
+
+#department-heads-section .department-heads-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  padding-top: 16px;
+}
+
+#department-heads-section .department-heads-grid > .admin-empty-state {
+  grid-column: 1 / -1;
+  min-height: 64px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 10px 16px !important;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+#department-heads-section .department-head-card {
+  display: flex;
+  min-width: 0;
+  min-height: 214px;
+  flex-direction: column;
+  padding: 14px 14px 0;
+  overflow: hidden;
+  border: 1px solid #dce5f2;
+  border-top: 4px solid #328fe8;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(30, 58, 138, 0.06);
+}
+
+#department-heads-section .department-head-card-details {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+#department-heads-section .department-head-avatar {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #2459c6;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#department-heads-section .department-head-identity {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#department-heads-section .department-head-name {
+  margin: 0;
+  color: #1e293b;
+  font-size: 14px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+#department-heads-section .department-head-id {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+#department-heads-section .department-head-department {
+  display: flex;
+  min-height: 58px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 12px;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  background: #f7faff;
+}
+
+#department-heads-section .department-head-department-label {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+#department-heads-section .department-head-department-name {
+  color: #334155;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+#department-heads-section .department-head-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 44px;
+  margin: auto -14px 0;
+  padding: 4px 12px;
+  border-top: 1px solid #edf1f7;
+  background: #fbfcff;
+}
+
+#department-heads-section .department-head-card-actions .btn-edit,
+#department-heads-section .department-head-card-actions .btn-edit i,
+#department-heads-section .department-head-card-actions .btn-delete,
+#department-heads-section .department-head-card-actions .btn-delete i,
+#department-heads-section .department-head-card-actions .btn-edit:hover,
+#department-heads-section .department-head-card-actions .btn-edit:hover i,
+#department-heads-section .department-head-card-actions .btn-edit:focus,
+#department-heads-section .department-head-card-actions .btn-edit:focus i,
+#department-heads-section .department-head-card-actions .btn-edit:focus-visible,
+#department-heads-section .department-head-card-actions .btn-edit:focus-visible i,
+#department-heads-section .department-head-card-actions .btn-edit:active,
+#department-heads-section .department-head-card-actions .btn-edit:active i,
+#department-heads-section .department-head-card-actions .btn-delete:hover,
+#department-heads-section .department-head-card-actions .btn-delete:hover i,
+#department-heads-section .department-head-card-actions .btn-delete:focus,
+#department-heads-section .department-head-card-actions .btn-delete:focus i,
+#department-heads-section .department-head-card-actions .btn-delete:focus-visible,
+#department-heads-section .department-head-card-actions .btn-delete:focus-visible i,
+#department-heads-section .department-head-card-actions .btn-delete:active,
+#department-heads-section .department-head-card-actions .btn-delete:active i {
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
+}
+
+#departmentHeadModal .modal-content {
+  width: 90%;
+  max-width: 500px;
+}
+
+@media (max-width: 600px) {
+  #department-heads-section .department-heads-container {
+    padding: 14px;
+  }
+
+  #department-heads-section .section-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  #department-heads-section .add-department-head-btn {
+    width: 100%;
+  }
+
+}
+
+@media (max-width: 1199px) {
+  #department-heads-section .department-heads-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  #department-heads-section .department-heads-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 html:has(body > main > #dashboard-section:not([style*="display: none"])) {
@@ -39488,7 +39699,7 @@ html:has(body > main > #dashboard-section:not([style*="display: none"]))::-webki
   white-space: nowrap;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   #dashboard-section .admin-welcome-copy p {
     white-space: normal;
   }
@@ -40275,5 +40486,222 @@ html:has(body > main > #dashboard-section:not([style*="display: none"]))::-webki
     height: 28px !important;
     min-height: 28px !important;
     padding: 0 !important;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1300px) {
+  #students-section > .student-table-box > .student-page-heading {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  #students-section .student-page-heading-copy {
+    flex: 0 0 184px;
+    width: 184px;
+    min-width: 0;
+  }
+
+  #students-section .student-page-heading h1 {
+    flex-direction: column;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+
+  #students-section .student-count-summary {
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+
+  #students-section .student-count-item {
+    padding: 2px 3px;
+    font-size: 0.65rem;
+  }
+
+  #students-section .student-heading-actions {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin: 0 !important;
+    justify-content: flex-start;
+  }
+
+  #students-section .student-toolbar {
+    display: flex !important;
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    width: auto;
+    min-width: 0;
+  }
+
+  #students-section .student-toolbar .student-filter-row {
+    display: flex !important;
+    flex: 1 1 0;
+    flex-flow: row nowrap;
+    width: auto;
+    min-width: 0;
+    gap: 4px;
+  }
+
+  #students-section .student-filter-row > .search-wrapper {
+    flex: 1 1 0;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0 6px !important;
+  }
+
+  #students-section .student-filter-row > .student-filter-menu {
+    flex: 0 0 68px;
+    width: 68px;
+  }
+
+  #students-section .student-filter-toggle {
+    box-sizing: border-box;
+    width: 68px !important;
+    min-width: 0 !important;
+    padding: 0 4px !important;
+    font-size: 11px !important;
+  }
+
+  #students-section > .student-table-box > .student-page-heading
+    > .student-heading-actions
+    > .add-student-btn,
+  #students-section > .student-table-box > .student-page-heading
+    > .student-heading-actions
+    > .show-archived-student-btn {
+    flex: 0 1 auto;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 0 6px !important;
+    font-size: 11px !important;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 1023px) {
+  #students-section .student-heading-actions .student-toolbar {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  #students-section .student-heading-actions .student-filter-row {
+    display: flex !important;
+    flex: 1 1 100%;
+    flex-flow: row nowrap !important;
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  #students-section .student-heading-actions .student-filter-row > .search-wrapper {
+    flex: 1 1 0;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  #students-section .student-heading-actions .student-filter-row > .student-filter-menu {
+    flex: 0 0 80px;
+    width: 80px;
+    min-width: 0;
+  }
+
+  #students-section .student-heading-actions .student-filter-toggle {
+    width: 100% !important;
+    min-width: 0 !important;
+    justify-content: center;
+    padding: 0 8px !important;
+  }
+}
+
+#students-section .student-page-heading h1 {
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+
+#students-section .student-page-heading h1 > span:first-child {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+#students-section .student-page-heading-copy {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+#students-section .student-page-heading .student-count-summary {
+  display: inline-flex !important;
+  flex: 0 1 auto !important;
+  flex-wrap: nowrap !important;
+  justify-content: flex-start !important;
+  gap: 3px !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+
+#students-section .student-page-heading .student-count-item {
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 2px;
+  padding: 2px 3px !important;
+  font-size: clamp(0.58rem, 0.7vw, 0.65rem) !important;
+  white-space: nowrap;
+}
+
+#dashboard-section > .dashboard-row-2 {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  width: 100%;
+}
+
+#dashboard-section > .dashboard-row-2 > .dashboard-card {
+  grid-column: auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+#dashboard-section > .dashboard-row-2 > .dashboard-card.top-performance {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+}
+
+#dashboard-section > .dashboard-row-2 > .dashboard-card.rating-distribution {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+}
+
+#dashboard-section > .dashboard-row-2 > .dashboard-card.program-evaluation-progress {
+  grid-column: 3 !important;
+  grid-row: 1 !important;
+}
+
+@media (max-width: 1100px) {
+  #dashboard-section > .dashboard-row-2 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  #dashboard-section > .dashboard-row-2 > .dashboard-card.top-performance {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+  }
+
+  #dashboard-section > .dashboard-row-2 > .dashboard-card.rating-distribution {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+  }
+
+  #dashboard-section > .dashboard-row-2 > .dashboard-card.program-evaluation-progress {
+    grid-column: 1 / -1 !important;
+    grid-row: 3 !important;
   }
 }
