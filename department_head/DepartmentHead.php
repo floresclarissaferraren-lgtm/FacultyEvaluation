@@ -72,7 +72,7 @@ function departmentHeadInitials(array $person): string
     <img src="../assets/images/schoollogo.png" alt="Logo" class="navbar-logo">
     <div class="brand-text">
       <span class="logo-text main-title">Faculty Evaluation System</span>
-      <span class="logo-subtitle">INSTRUCTOR PORTAL</span>
+      <span class="logo-subtitle">DEPARTMENT HEAD PORTAL</span>
     </div>
   </div>
   <div class="user-menu">
@@ -143,35 +143,116 @@ function departmentHeadInitials(array $person): string
         ENT_QUOTES,
         "UTF-8",
     ) ?></h1>
-    <p class="department-report-hero-description">View department evaluation results.</p>
+    <p class="department-report-hero-description">Department performance, finalized reports, and anonymous student feedback.</p>
   </section>
 
+  <nav class="department-head-nav" aria-label="Department workspace">
+    <button type="button" class="department-head-nav-link is-active" data-department-view="overview" aria-current="page">
+      <i class="ph ph-squares-four" aria-hidden="true"></i> Overview
+    </button>
+    <button type="button" class="department-head-nav-link" data-department-view="reports">
+      <i class="ph ph-chart-bar" aria-hidden="true"></i> Evaluation reports
+    </button>
+    <button type="button" class="department-head-nav-link" data-department-view="feedback">
+      <i class="ph ph-chat-circle-text" aria-hidden="true"></i> Student feedback
+    </button>
+  </nav>
+
+  <section id="departmentOverviewView" class="department-head-view" aria-labelledby="departmentOverviewTitle">
+    <div class="department-view-heading">
+      <div>
+        <p class="department-section-eyebrow">Department overview</p>
+        <h2 id="departmentOverviewTitle">Performance at a glance</h2>
+      </div>
+      <p id="departmentOverviewPeriod" class="department-overview-period">Loading finalized results...</p>
+    </div>
+    <div class="department-overview-stats">
+      <article class="department-overview-stat">
+        <span class="department-overview-stat-icon blue"><i class="ph ph-buildings" aria-hidden="true"></i></span>
+        <div><p>Total faculty</p><strong id="departmentFacultyCount">—</strong><small>Assigned to this department</small></div>
+      </article>
+      <article class="department-overview-stat">
+        <span class="department-overview-stat-icon green"><i class="ph ph-star" aria-hidden="true"></i></span>
+        <div><p>Department rating</p><strong id="departmentOverallRating">—</strong><small>Average finalized score out of 5</small></div>
+      </article>
+      <article class="department-overview-stat">
+        <span class="department-overview-stat-icon violet"><i class="ph ph-check-circle" aria-hidden="true"></i></span>
+        <div><p>Evaluation progress</p><strong id="departmentProgressCount">—</strong><small id="departmentProgressLabel">Faculty with submitted evaluations</small><div class="department-progress-track" role="progressbar" aria-label="Faculty evaluation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="departmentProgressBar"></span></div></div>
+      </article>
+      <article class="department-overview-stat">
+        <span class="department-overview-stat-icon amber"><i class="ph ph-users-three" aria-hidden="true"></i></span>
+        <div><p>Student responses</p><strong id="departmentResponseCount">—</strong><small>In the selected finalized period</small></div>
+      </article>
+    </div>
+    <div class="department-overview-grid">
+      <article class="department-overview-panel">
+        <div class="department-panel-heading"><div><h3>Rating distribution</h3><p>Finalized student evaluation ratings</p></div></div>
+        <div id="departmentRatingDistribution" class="department-rating-distribution" aria-live="polite">
+          <p class="department-chart-empty">Loading rating distribution...</p>
+        </div>
+      </article>
+      <article class="department-overview-panel">
+        <div class="department-panel-heading"><div><h3>Performance comparison</h3><p>Faculty ratings within your department</p></div></div>
+        <div id="departmentPerformanceComparison" class="department-performance-list" aria-live="polite">
+          <p class="department-chart-empty">Loading faculty performance...</p>
+        </div>
+      </article>
+    </div>
+    <article class="department-overview-panel department-performance-table-panel">
+      <div class="department-panel-heading"><div><h3>Faculty performance</h3><p>Ratings are available for finalized evaluation periods only.</p></div>
+        <button type="button" class="department-head-text-link" data-open-department-view="reports">View reports <i class="ph ph-arrow-right" aria-hidden="true"></i></button>
+      </div>
+      <div class="department-report-table-wrap">
+        <table class="department-report-table department-overview-table">
+          <thead><tr><th>Faculty member</th><th>Overall rating</th><th>Performance</th><th>Period</th></tr></thead>
+          <tbody id="departmentPerformanceTableBody"><tr><td colspan="4" class="department-report-empty">Loading faculty performance...</td></tr></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section id="departmentReportsView" class="department-head-view" aria-labelledby="departmentReportTitle" hidden>
   <section class="department-report-card" aria-labelledby="departmentReportTitle">
     <div class="department-report-header">
       <div>
-        <h1 id="departmentReportTitle">Department Evaluation Results</h1>
+        <p class="department-section-eyebrow">Finalized results</p>
+        <h1 id="departmentReportTitle">Faculty evaluation reports</h1>
       </div>
       <div class="department-report-filters">
+        <label class="sr-only" for="departmentReportFaculty">Faculty member</label>
+        <select id="departmentReportFaculty"><option value="">All faculty members</option></select>
+        <label class="sr-only" for="departmentReportSubject">Subject</label>
+        <select id="departmentReportSubject"><option value="">All subjects</option></select>
         <label class="sr-only" for="departmentReportYear">Academic year</label>
         <select id="departmentReportYear">
-          <option value="">Select academic year</option>
+          <option value="">All academic years</option>
         </select>
         <label class="sr-only" for="departmentReportSemester">Semester</label>
         <select id="departmentReportSemester">
-          <option value="">Select semester</option>
+          <option value="">All semesters</option>
+        </select>
+        <label class="sr-only" for="departmentReportCategory">Evaluation category</label>
+        <select id="departmentReportCategory"><option value="">All categories</option></select>
+        <label class="sr-only" for="departmentReportRating">Rating</label>
+        <select id="departmentReportRating">
+          <option value="">All ratings</option>
+          <option value="outstanding">Outstanding</option>
+          <option value="very-good">Very Good</option>
+          <option value="good">Good</option>
+          <option value="fair">Fair</option>
+          <option value="poor">Poor</option>
         </select>
       </div>
     </div>
-    <div id="departmentReportNotice" class="department-report-notice" role="status" aria-live="polite">
-      Loading closed evaluation periods...
-    </div>
+    <div id="departmentReportNotice" class="department-report-notice" role="status" aria-live="polite">Loading finalized evaluation periods...</div>
 
     <div class="department-report-table-wrap">
       <table class="department-report-table">
         <thead>
           <tr>
             <th>Faculty Name</th>
-            <th>Academic Year / Semester</th>
+            <th>Academic period</th>
+            <th>Subject / category</th>
             <th>Overall Rating</th>
             <th>Responses</th>
             <th>Status</th>
@@ -180,11 +261,47 @@ function departmentHeadInitials(array $person): string
         </thead>
         <tbody id="departmentReportTableBody">
           <tr>
-            <td colspan="6" class="department-report-empty">Loading department results...</td>
+            <td colspan="7" class="department-report-empty">Loading department results...</td>
           </tr>
         </tbody>
       </table>
     </div>
+  </section>
+  </section>
+
+  <section id="departmentFeedbackView" class="department-head-view" aria-labelledby="departmentFeedbackTitle" hidden>
+    <section class="department-report-card department-feedback-card">
+      <div class="department-report-header">
+        <div>
+          <p class="department-section-eyebrow">Anonymous responses</p>
+          <h1 id="departmentFeedbackTitle">Student feedback</h1>
+          <p class="department-feedback-intro">Comments are shown without student identities after at least 5 students have responded. Student names, contact details, and student numbers are automatically removed.</p>
+        </div>
+        <div class="department-report-filters department-feedback-filters">
+          <label class="sr-only" for="departmentFeedbackFaculty">Faculty member</label>
+          <select id="departmentFeedbackFaculty"><option value="">All faculty members</option></select>
+          <label class="sr-only" for="departmentFeedbackSubject">Subject</label>
+          <select id="departmentFeedbackSubject"><option value="">All subjects</option></select>
+          <label class="sr-only" for="departmentFeedbackYear">Academic year</label>
+          <select id="departmentFeedbackYear"><option value="">All academic years</option></select>
+          <label class="sr-only" for="departmentFeedbackSemester">Semester</label>
+          <select id="departmentFeedbackSemester"><option value="">All semesters</option></select>
+        </div>
+      </div>
+      <div id="departmentFeedbackNotice" class="department-report-notice" role="status" aria-live="polite">Loading anonymous feedback...</div>
+      <div class="department-feedback-summary">
+        <article><span class="department-feedback-summary-icon positive"><i class="ph ph-thumbs-up" aria-hidden="true"></i></span><div><strong id="departmentPositiveCount">0</strong><span>Positive feedback</span></div></article>
+        <article><span class="department-feedback-summary-icon improvement"><i class="ph ph-lightbulb" aria-hidden="true"></i></span><div><strong id="departmentImprovementCount">0</strong><span>Areas to improve</span></div></article>
+        <article><span class="department-feedback-summary-icon recurring"><i class="ph ph-repeat" aria-hidden="true"></i></span><div><strong id="departmentRecurringCount">0</strong><span>Recurring comments</span></div></article>
+      </div>
+      <section class="department-feedback-recurring" aria-labelledby="departmentRecurringTitle">
+        <h2 id="departmentRecurringTitle">Recurring concerns &amp; suggestions</h2>
+        <div id="departmentRecurringList"><p class="department-feedback-empty">Feedback themes will appear when comments repeat.</p></div>
+      </section>
+      <div id="departmentFeedbackList" class="department-feedback-list">
+        <p class="department-feedback-empty">Loading feedback...</p>
+      </div>
+    </section>
   </section>
 </main>
 
@@ -202,13 +319,13 @@ function departmentHeadInitials(array $person): string
         <div id="departmentReportFacultyInitials" class="department-report-faculty-avatar" aria-hidden="true">FA</div>
         <div class="department-report-faculty-copy">
           <h3 id="departmentReportFacultyName">Loading...</h3>
-          <p id="departmentReportFacultyMeta">Faculty ID: -</p>
+          <p id="departmentReportFacultyMeta">Faculty member</p>
           <p id="departmentReportFacultyPeriod"></p>
         </div>
       </div>
       <div class="department-report-summary">
         <div class="department-report-summary-card">
-          <span class="department-report-summary-label">Overall Rating</span>
+          <span id="departmentDetailRatingLabel" class="department-report-summary-label">Overall Rating</span>
           <strong id="departmentDetailRating" class="department-report-summary-value">-</strong>
           <small>out of 5.00</small>
           <span id="departmentDetailPercentage" class="department-report-summary-percent">0%</span>

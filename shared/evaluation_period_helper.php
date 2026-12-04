@@ -38,14 +38,19 @@ function ensureEvaluationPeriodTables(mysqli $conn): void
             ay VARCHAR(20) NOT NULL,
             semester VARCHAR(20) NOT NULL,
             start_date DATE NULL,
+            start_time TIME NOT NULL DEFAULT '00:00:00',
             end_date DATE NULL,
+            end_time TIME NOT NULL DEFAULT '23:59:59',
             is_active TINYINT(1) NOT NULL DEFAULT 0,
             is_completed TINYINT(1) NOT NULL DEFAULT 0,
+            is_archived TINYINT(1) NOT NULL DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             KEY idx_active (is_active)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
+
+    ensurePeriodTimeColumns($conn);
 
     $completedColumn = $conn->query(
         "SHOW COLUMNS FROM evaluation_periods LIKE 'is_completed'",
@@ -53,6 +58,14 @@ function ensureEvaluationPeriodTables(mysqli $conn): void
     if ($completedColumn && $completedColumn->num_rows === 0) {
         $conn->query(
             "ALTER TABLE evaluation_periods ADD COLUMN is_completed TINYINT(1) NOT NULL DEFAULT 0 AFTER is_active",
+        );
+    }
+    $archivedColumn = $conn->query(
+        "SHOW COLUMNS FROM evaluation_periods LIKE 'is_archived'",
+    );
+    if ($archivedColumn && $archivedColumn->num_rows === 0) {
+        $conn->query(
+            "ALTER TABLE evaluation_periods ADD COLUMN is_archived TINYINT(1) NOT NULL DEFAULT 0 AFTER is_completed",
         );
     }
 
@@ -84,11 +97,46 @@ function ensureEvaluationPeriodTables(mysqli $conn): void
     ");
 }
 
+function ensurePeriodTimeColumns(mysqli $conn): void
+{
+    $result = $conn->query("SHOW COLUMNS FROM evaluation_periods");
+    $columns = [];
+    while ($column = $result->fetch_assoc()) {
+        $columns[$column["Field"]] = true;
+    }
+
+    if (!isset($columns["is_completed"])) {
+        $conn->query("
+            ALTER TABLE evaluation_periods
+            ADD COLUMN is_completed TINYINT(1) NOT NULL DEFAULT 0 AFTER is_active
+        ");
+    }
+    if (!isset($columns["is_archived"])) {
+        $conn->query("
+            ALTER TABLE evaluation_periods
+            ADD COLUMN is_archived TINYINT(1) NOT NULL DEFAULT 0 AFTER is_completed
+        ");
+    }
+    if (!isset($columns["start_time"])) {
+        $conn->query("
+            ALTER TABLE evaluation_periods
+            ADD COLUMN start_time TIME NOT NULL DEFAULT '00:00:00' AFTER start_date
+        ");
+    }
+    if (!isset($columns["end_time"])) {
+        $conn->query("
+            ALTER TABLE evaluation_periods
+            ADD COLUMN end_time TIME NOT NULL DEFAULT '23:59:59' AFTER end_date
+        ");
+    }
+}
+
 /**
  * Returns true if an evaluation is active and currently open.
  */
 function isEvaluationOngoing(mysqli $conn): bool
 {
+    ensurePeriodTimeColumns($conn);
     $settingsRes = $conn->query(
         "SELECT evaluation_open, active_period_id FROM evaluation_settings WHERE id = 1 LIMIT 1",
     );
@@ -102,9 +150,10 @@ function isEvaluationOngoing(mysqli $conn): bool
         : 0;
 
     if ($evaluationOpen && $activePeriodId > 0) {
-        $today = date("Y-m-d");
+        $now = date("Y-m-d H:i:s");
         $stmt = $conn->prepare(
-            "SELECT start_date, end_date FROM evaluation_periods WHERE id = ? LIMIT 1",
+            "SELECT start_date, start_time, end_date, end_time
+             FROM evaluation_periods WHERE id = ? LIMIT 1",
         );
         $stmt->bind_param("i", $activePeriodId);
         $stmt->execute();
@@ -115,8 +164,8 @@ function isEvaluationOngoing(mysqli $conn): bool
             $period &&
             !empty($period["start_date"]) &&
             !empty($period["end_date"]) &&
-            $period["start_date"] <= $today &&
-            $period["end_date"] >= $today
+            ($period["start_date"] . " " . $period["start_time"]) <= $now &&
+            ($period["end_date"] . " " . $period["end_time"]) > $now
         ) {
             return true;
         }
@@ -146,13 +195,17 @@ function blockFacultyResultsWhileEvaluationOngoing(mysqli $conn): void
 function closeExpiredEvaluationPeriod(mysqli $conn): void
 {
     ensureEvaluationPeriodTables($conn);
-    $today = date("Y-m-d");
+    $now = date("Y-m-d H:i:s");
 
-    // Fetch any active period whose end date has passed
+    // Close an active period as soon as its scheduled end time is reached.
     $stmt = $conn->prepare(
-        "SELECT id, ay, semester, end_date FROM evaluation_periods WHERE is_active = 1 AND end_date < ?",
+        "SELECT id, ay, semester, end_date
+         FROM evaluation_periods
+         WHERE is_active = 1
+           AND end_date IS NOT NULL
+           AND TIMESTAMP(end_date, end_time) <= ?",
     );
-    $stmt->bind_param("s", $today);
+    $stmt->bind_param("s", $now);
     $stmt->execute();
     $res = $stmt->get_result();
     $expired = $res->fetch_all(MYSQLI_ASSOC);
@@ -211,6 +264,114 @@ function closeExpiredEvaluationPeriod(mysqli $conn): void
                     $e->getMessage(),
             );
         }
+    }
+}
+
+/**
+ * Activates the next eligible period when its scheduled start time is reached.
+ */
+function activateScheduledEvaluationPeriod(mysqli $conn): ?array
+{
+    $now = date("Y-m-d H:i:s");
+
+    $conn->begin_transaction();
+    try {
+        $settingsResult = $conn->query(
+            "SELECT active_period_id FROM evaluation_settings WHERE id = 1 FOR UPDATE",
+        );
+        $settings = $settingsResult ? $settingsResult->fetch_assoc() : null;
+        $activePeriodId = intval($settings["active_period_id"] ?? 0);
+
+        if ($activePeriodId > 0) {
+            $activeStmt = $conn->prepare("
+                SELECT TIMESTAMP(end_date, end_time) AS ends_at
+                FROM evaluation_periods
+                WHERE id = ? AND is_active = 1
+                LIMIT 1
+            ");
+            $activeStmt->bind_param("i", $activePeriodId);
+            $activeStmt->execute();
+            $activePeriod = $activeStmt->get_result()->fetch_assoc();
+            $activeStmt->close();
+            if ($activePeriod && ($activePeriod["ends_at"] ?? "") > $now) {
+                $conn->commit();
+                return null;
+            }
+        }
+
+        $periodStmt = $conn->prepare("
+            SELECT id, ay, semester
+            FROM evaluation_periods
+            WHERE is_active = 0
+              AND is_completed = 0
+              AND is_archived = 0
+              AND start_date IS NOT NULL
+              AND end_date IS NOT NULL
+              AND TIMESTAMP(start_date, start_time) <= ?
+              AND TIMESTAMP(end_date, end_time) > ?
+            ORDER BY start_date, start_time, id
+            LIMIT 1
+            FOR UPDATE
+        ");
+        $periodStmt->bind_param("ss", $now, $now);
+        $periodStmt->execute();
+        $period = $periodStmt->get_result()->fetch_assoc();
+        $periodStmt->close();
+
+        if (!$period) {
+            $conn->commit();
+            return null;
+        }
+
+        $periodId = intval($period["id"]);
+        $previousActiveStmt = $conn->prepare("
+            UPDATE evaluation_periods
+            SET is_active = 0, is_completed = 1
+            WHERE is_active = 1 AND id <> ?
+        ");
+        $previousActiveStmt->bind_param("i", $periodId);
+        $previousActiveStmt->execute();
+        $previousActiveStmt->close();
+
+        $activateStmt = $conn->prepare("
+            UPDATE evaluation_periods
+            SET is_active = 1, is_completed = 0
+            WHERE id = ? AND is_archived = 0 AND is_completed = 0
+        ");
+        $activateStmt->bind_param("i", $periodId);
+        $activateStmt->execute();
+        $activateStmt->close();
+
+        $settingsStmt = $conn->prepare("
+            UPDATE evaluation_settings
+            SET evaluation_open = 1, active_period_id = ?,
+                selected_ay = ?, selected_semester = ?,
+                display_ay = ?, display_semester = ?
+            WHERE id = 1
+        ");
+        $periodAy = (string) $period["ay"];
+        $periodSemester = (string) $period["semester"];
+        $settingsStmt->bind_param(
+            "issss",
+            $periodId,
+            $periodAy,
+            $periodSemester,
+            $periodAy,
+            $periodSemester,
+        );
+        $settingsStmt->execute();
+        $settingsStmt->close();
+        $conn->commit();
+
+        return [
+            "id" => $periodId,
+            "ay" => $periodAy,
+            "semester" => $periodSemester,
+        ];
+    } catch (Throwable $error) {
+        $conn->rollback();
+        error_log("Unable to activate a scheduled evaluation period: " . $error->getMessage());
+        throw $error;
     }
 }
 

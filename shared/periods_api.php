@@ -33,7 +33,9 @@ function ensurePeriodTables(mysqli $conn): void
             ay VARCHAR(20) NOT NULL,
             semester VARCHAR(20) NOT NULL,
             start_date DATE NULL,
+            start_time TIME NOT NULL DEFAULT '00:00:00',
             end_date DATE NULL,
+            end_time TIME NOT NULL DEFAULT '23:59:59',
             is_active TINYINT(1) NOT NULL DEFAULT 0,
             is_completed TINYINT(1) NOT NULL DEFAULT 0,
             is_archived TINYINT(1) NOT NULL DEFAULT 0,
@@ -46,6 +48,7 @@ function ensurePeriodTables(mysqli $conn): void
     // Modify existing columns to allow NULL
     $conn->query("ALTER TABLE evaluation_periods MODIFY start_date DATE NULL");
     $conn->query("ALTER TABLE evaluation_periods MODIFY end_date DATE NULL");
+    ensurePeriodTimeColumns($conn);
     if (!tableColumnExists($conn, "evaluation_periods", "is_completed")) {
         $conn->query(
             "ALTER TABLE evaluation_periods ADD COLUMN is_completed TINYINT(1) NOT NULL DEFAULT 0 AFTER is_active",
@@ -123,9 +126,26 @@ function requireAdmin(): void
     }
 }
 
-function todayDate(): string
+function validPeriodDate(string $date): bool
 {
-    return date("Y-m-d");
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+        return false;
+    }
+
+    [$year, $month, $day] = array_map("intval", explode("-", $date));
+    return checkdate($month, $day, $year);
+}
+
+function normalizePeriodTime(string $time): ?string
+{
+    if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time)) {
+        return $time . ":00";
+    }
+    if (preg_match('/^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/', $time)) {
+        return $time;
+    }
+
+    return null;
 }
 
 function findPeriodMonthConflict(
@@ -212,13 +232,17 @@ function closeExpiredActivePeriod(mysqli $conn): void
 }
 
 if ($action === "status") {
-    // This endpoint is polled by student and faculty dashboards. Keep its
-    // normal path read-only and avoid running schema migrations on each poll.
-    $today = todayDate();
+    // Apply the one-time time-column migration here as well, so legacy
+    // installations can safely use scheduled periods before an admin edits one.
+    ensurePeriodTimeColumns($conn);
+    $now = date("Y-m-d H:i:s");
     $expiredStmt = $conn->prepare(
-        "SELECT 1 FROM evaluation_periods WHERE is_active = 1 AND end_date < ? LIMIT 1",
+        "SELECT 1 FROM evaluation_periods
+         WHERE is_active = 1 AND end_date IS NOT NULL
+           AND TIMESTAMP(end_date, end_time) <= ?
+         LIMIT 1",
     );
-    $expiredStmt->bind_param("s", $today);
+    $expiredStmt->bind_param("s", $now);
     $expiredStmt->execute();
     $hasExpiredPeriod = $expiredStmt->get_result()->num_rows > 0;
     $expiredStmt->close();
@@ -230,6 +254,34 @@ if ($action === "status") {
             session_write_close();
         }
         closeExpiredActivePeriod($conn);
+    }
+    $activatedPeriod = activateScheduledEvaluationPeriod($conn);
+    if ($activatedPeriod !== null) {
+        try {
+            $notificationResult = sendEvaluationOpenNotifications(
+                $conn,
+                $activatedPeriod["ay"],
+                $activatedPeriod["semester"],
+            );
+            if (($notificationResult["failed"] ?? 0) > 0) {
+                error_log(
+                    "Automatic opening notices for evaluation period " .
+                        $activatedPeriod["id"] .
+                        ": " .
+                        ($notificationResult["sent"] ?? 0) .
+                        " sent, " .
+                        $notificationResult["failed"] .
+                        " failed.",
+                );
+            }
+        } catch (Throwable $error) {
+            error_log(
+                "Evaluation period " .
+                    $activatedPeriod["id"] .
+                    " opened, but automatic opening notices failed: " .
+                    $error->getMessage(),
+            );
+        }
     }
 } else {
     ensurePeriodTables($conn);
@@ -262,7 +314,9 @@ if ($action === "status") {
     $activeAcademicYear = null;
     $activeSemester = null;
     $activeStartDate = null;
+    $activeStartTime = null;
     $activeEndDate = null;
+    $activeEndTime = null;
     $activePeriodStatus = "closed";
     $currentAcademicYear = $settings
         ? (string) ($settings["display_ay"] ?? "" ?:
@@ -275,7 +329,8 @@ if ($action === "status") {
     $activeInDuration = false;
     if ($activePeriodId > 0) {
         $stmt = $conn->prepare(
-            "SELECT ay, semester, start_date, end_date FROM evaluation_periods WHERE id = ? LIMIT 1",
+            "SELECT ay, semester, start_date, start_time, end_date, end_time
+             FROM evaluation_periods WHERE id = ? LIMIT 1",
         );
         $stmt->bind_param("i", $activePeriodId);
         $stmt->execute();
@@ -286,7 +341,9 @@ if ($action === "status") {
             $activeAcademicYear = (string) ($row["ay"] ?? "");
             $activeSemester = $sem;
             $activeStartDate = $row["start_date"] ?? null;
+            $activeStartTime = $row["start_time"] ?? null;
             $activeEndDate = $row["end_date"] ?? null;
+            $activeEndTime = $row["end_time"] ?? null;
             $currentAcademicYear = $activeAcademicYear;
             $currentSemester = $activeSemester;
             $prefix = $sem;
@@ -296,17 +353,26 @@ if ($action === "status") {
                 $prefix = "2nd";
             }
             $activeName = trim($prefix . " " . $activeAcademicYear);
-            $today = todayDate();
+            $startDateTime = ($row["start_date"] ?? "") . " " . ($row["start_time"] ?? "");
+            $endDateTime = ($row["end_date"] ?? "") . " " . ($row["end_time"] ?? "");
+            $now = date("Y-m-d H:i:s");
             $activeInDuration =
                 !empty($row["start_date"]) &&
                 !empty($row["end_date"]) &&
-                $row["start_date"] <= $today &&
-                $row["end_date"] >= $today;
-            if (empty($row["start_date"]) || empty($row["end_date"])) {
+                !empty($row["start_time"]) &&
+                !empty($row["end_time"]) &&
+                $startDateTime <= $now &&
+                $endDateTime > $now;
+            if (
+                empty($row["start_date"]) ||
+                empty($row["end_date"]) ||
+                empty($row["start_time"]) ||
+                empty($row["end_time"])
+            ) {
                 $activePeriodStatus = "setup";
-            } elseif ($row["end_date"] < $today) {
+            } elseif ($endDateTime <= $now) {
                 $activePeriodStatus = "expired";
-            } elseif ($row["start_date"] > $today) {
+            } elseif ($startDateTime > $now) {
                 $activePeriodStatus = "scheduled";
             } else {
                 $activePeriodStatus = $evaluationOpen ? "open" : "ready";
@@ -317,7 +383,7 @@ if ($action === "status") {
         $currentPeriod = null;
         try {
             $currentPeriodStmt = $conn->prepare(
-                "SELECT ep.start_date, ep.end_date, ep.is_completed,
+                "SELECT ep.start_date, ep.start_time, ep.end_date, ep.end_time, ep.is_completed,
                         EXISTS (
                             SELECT 1
                             FROM evaluations e
@@ -333,7 +399,7 @@ if ($action === "status") {
         }
         if (!$currentPeriodStmt) {
             $currentPeriodStmt = $conn->prepare(
-                "SELECT ep.start_date, ep.end_date,
+                "SELECT ep.start_date, ep.start_time, ep.end_date, ep.end_time,
                         EXISTS (
                             SELECT 1
                             FROM evaluations e
@@ -357,12 +423,33 @@ if ($action === "status") {
             if ($currentPeriod) {
                 $isPastEndDate =
                     !empty($currentPeriod["end_date"]) &&
-                    $currentPeriod["end_date"] < todayDate();
+                    !empty($currentPeriod["end_time"]) &&
+                    ($currentPeriod["end_date"] . " " . $currentPeriod["end_time"]) <=
+                        date("Y-m-d H:i:s");
                 if (intval($currentPeriod["is_completed"] ?? 0) === 1 || $isPastEndDate) {
                     $activePeriodStatus =
                         intval($currentPeriod["has_evaluations"] ?? 0) > 0
                             ? "done"
                             : "closed";
+                }
+                if (
+                    $currentPeriod &&
+                    $activePeriodStatus === "closed" &&
+                    intval($currentPeriod["is_completed"] ?? 0) !== 1 &&
+                    !empty($currentPeriod["start_date"]) &&
+                    !empty($currentPeriod["start_time"]) &&
+                    !empty($currentPeriod["end_date"]) &&
+                    !empty($currentPeriod["end_time"]) &&
+                    ($currentPeriod["end_date"] . " " . $currentPeriod["end_time"]) >
+                        date("Y-m-d H:i:s") &&
+                    ($currentPeriod["start_date"] . " " . $currentPeriod["start_time"]) >
+                        date("Y-m-d H:i:s")
+                ) {
+                    $activeStartDate = $currentPeriod["start_date"];
+                    $activeStartTime = $currentPeriod["start_time"];
+                    $activeEndDate = $currentPeriod["end_date"];
+                    $activeEndTime = $currentPeriod["end_time"];
+                    $activePeriodStatus = "scheduled";
                 }
             }
         }
@@ -378,7 +465,9 @@ if ($action === "status") {
         "active_academic_year" => $activeAcademicYear,
         "active_semester" => $activeSemester,
         "active_start_date" => $activeStartDate ?? null,
+        "active_start_time" => $activeStartTime ?? null,
         "active_end_date" => $activeEndDate ?? null,
+        "active_end_time" => $activeEndTime ?? null,
         "active_period_status" => $activePeriodStatus,
         "current_academic_year" =>
             $currentAcademicYear !== "" ? $currentAcademicYear : null,
@@ -399,7 +488,8 @@ if ($action === "faculty_periods") {
 
     $facultyId = intval($_SESSION["id"]);
     $stmt = $conn->prepare("
-        SELECT p.id, p.ay, p.semester, p.start_date, p.end_date,
+        SELECT p.id, p.ay, p.semester, p.start_date, p.start_time,
+               p.end_date, p.end_time,
                COUNT(DISTINCT e.id) AS response_count
         FROM evaluation_periods p
         INNER JOIN evaluations e
@@ -409,7 +499,8 @@ if ($action === "faculty_periods") {
                 AND LOWER(TRIM(e.semester)) = LOWER(TRIM(p.semester))
            )
         WHERE p.is_active = 0
-        GROUP BY p.id, p.ay, p.semester, p.start_date, p.end_date
+        GROUP BY p.id, p.ay, p.semester, p.start_date, p.start_time,
+                 p.end_date, p.end_time
         HAVING COUNT(DISTINCT e.id) > 0
         ORDER BY p.end_date DESC, p.id DESC
     ");
@@ -423,7 +514,9 @@ if ($action === "faculty_periods") {
             "academic_year" => $row["ay"],
             "semester" => $row["semester"],
             "start_date" => $row["start_date"],
+            "start_time" => $row["start_time"],
             "end_date" => $row["end_date"],
+            "end_time" => $row["end_time"],
             "response_count" => intval($row["response_count"]),
         ];
     }
@@ -442,7 +535,8 @@ requireAdmin();
 
 if ($action === "list") {
     $res = $conn->query(
-        "SELECT id, ay, semester, start_date, end_date, is_active, is_archived,
+        "SELECT id, ay, semester, start_date, start_time, end_date, end_time,
+                is_active, is_archived,
                 (SELECT COUNT(*) FROM evaluations e
                  WHERE TRIM(e.academic_year) = TRIM(evaluation_periods.ay)
                    AND LOWER(TRIM(e.semester)) = LOWER(TRIM(evaluation_periods.semester))
@@ -451,17 +545,24 @@ if ($action === "list") {
     );
     $periods = [];
     if ($res) {
-        $today = todayDate();
+        $now = date("Y-m-d H:i:s");
         while ($row = $res->fetch_assoc()) {
             $startDate = $row["start_date"] ?? null;
             $endDate = $row["end_date"] ?? null;
+            $startDateTime = ($startDate ?? "") . " " . ($row["start_time"] ?? "");
+            $endDateTime = ($endDate ?? "") . " " . ($row["end_time"] ?? "");
             if (intval($row["is_archived"]) === 1) {
                 $status = "archived";
-            } elseif (empty($startDate) || empty($endDate)) {
+            } elseif (
+                empty($startDate) ||
+                empty($endDate) ||
+                empty($row["start_time"]) ||
+                empty($row["end_time"])
+            ) {
                 $status = "setup";
-            } elseif ($endDate < $today) {
+            } elseif ($endDateTime <= $now) {
                 $status = "expired";
-            } elseif ($startDate > $today) {
+            } elseif ($startDateTime > $now) {
                 $status = "scheduled";
             } elseif (intval($row["is_active"]) === 1) {
                 $status = "open";
@@ -474,7 +575,9 @@ if ($action === "list") {
                 "ay" => $row["ay"],
                 "semester" => $row["semester"],
                 "start_date" => $startDate,
+                "start_time" => $row["start_time"],
                 "end_date" => $endDate,
+                "end_time" => $row["end_time"],
                 "is_active" => intval($row["is_active"]) === 1,
                 "is_archived" => intval($row["is_archived"]) === 1,
                 "status" => $status,
@@ -626,6 +729,8 @@ if ($action === "create") {
     $semester = trim((string) ($payload["semester"] ?? ""));
     $startDate = trim((string) ($payload["start_date"] ?? ""));
     $endDate = trim((string) ($payload["end_date"] ?? ""));
+    $startTimeInput = trim((string) ($payload["start_time"] ?? ""));
+    $endTimeInput = trim((string) ($payload["end_time"] ?? ""));
 
     if ($ay === "" || $semester === "") {
         echo json_encode(["success" => false, "message" => "Missing fields"]);
@@ -654,8 +759,13 @@ if ($action === "create") {
         exit();
     }
 
-    // Check if dates are provided
-    if ($startDate === "" || $endDate === "") {
+    // Academic-year creation may leave the schedule unset until it is edited.
+    if (
+        $startDate === "" &&
+        $endDate === "" &&
+        $startTimeInput === "" &&
+        $endTimeInput === ""
+    ) {
         // Insert with NULL dates - admin must set dates before activating
         $stmt = $conn->prepare(
             "INSERT INTO evaluation_periods (ay, semester, start_date, end_date, is_active) VALUES (?, ?, NULL, NULL, 0)",
@@ -669,27 +779,36 @@ if ($action === "create") {
         exit();
     }
 
-    // Validate provided dates
-    $startTs = strtotime($startDate);
-    $endTs = strtotime($endDate);
-    if ($startTs === false || $endTs === false) {
-        echo json_encode(["success" => false, "message" => "Invalid dates"]);
-        exit();
-    }
-    $start = date("Y-m-d", $startTs);
-    $end = date("Y-m-d", $endTs);
-
-    if (strtotime($start) >= strtotime($end)) {
+    $startTime = normalizePeriodTime($startTimeInput);
+    $endTime = normalizePeriodTime($endTimeInput);
+    if (
+        !validPeriodDate($startDate) ||
+        !validPeriodDate($endDate) ||
+        $startTime === null ||
+        $endTime === null
+    ) {
         echo json_encode([
             "success" => false,
-            "message" => "End date must be after start date",
+            "message" => "Enter valid start and end dates and times.",
         ]);
         exit();
     }
-    if ($start < todayDate()) {
+    $start = $startDate;
+    $end = $endDate;
+    $startDateTime = "$start $startTime";
+    $endDateTime = "$end $endTime";
+
+    if ($startDateTime >= $endDateTime) {
         echo json_encode([
             "success" => false,
-            "message" => "Start date cannot be in the past",
+            "message" => "End date and time must be later than the start date and time.",
+        ]);
+        exit();
+    }
+    if ($startDateTime < date("Y-m-d H:i:s")) {
+        echo json_encode([
+            "success" => false,
+            "message" => "Start date and time cannot be in the past.",
         ]);
         exit();
     }
@@ -701,9 +820,11 @@ if ($action === "create") {
     }
 
     $stmt = $conn->prepare(
-        "INSERT INTO evaluation_periods (ay, semester, start_date, end_date, is_active) VALUES (?, ?, ?, ?, 0)",
+        "INSERT INTO evaluation_periods
+            (ay, semester, start_date, start_time, end_date, end_time, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, 0)",
     );
-    $stmt->bind_param("ssss", $ay, $semester, $start, $end);
+    $stmt->bind_param("ssssss", $ay, $semester, $start, $startTime, $end, $endTime);
     $ok = $stmt->execute();
     $newId = $stmt->insert_id;
     $stmt->close();
@@ -718,6 +839,8 @@ if ($action === "update") {
     $semester = trim((string) ($payload["semester"] ?? ""));
     $startDate = trim((string) ($payload["start_date"] ?? ""));
     $endDate = trim((string) ($payload["end_date"] ?? ""));
+    $startTimeInput = trim((string) ($payload["start_time"] ?? ""));
+    $endTimeInput = trim((string) ($payload["end_time"] ?? ""));
 
     if ($id <= 0 || $ay === "" || $semester === "") {
         echo json_encode([
@@ -728,7 +851,8 @@ if ($action === "update") {
     }
 
     $archivedStmt = $conn->prepare(
-        "SELECT is_archived, ay, semester FROM evaluation_periods WHERE id = ? LIMIT 1",
+        "SELECT is_archived, ay, semester, start_date, start_time, end_date, end_time
+         FROM evaluation_periods WHERE id = ? LIMIT 1",
     );
     $archivedStmt->bind_param("i", $id);
     $archivedStmt->execute();
@@ -768,18 +892,16 @@ if ($action === "update") {
         exit();
     }
 
-    // If dates are omitted, use the saved range for the conflict check.
-    if ($startDate === "" || $endDate === "") {
-        $existingStmt = $conn->prepare(
-            "SELECT start_date, end_date, is_archived, ay, semester FROM evaluation_periods WHERE id = ? LIMIT 1",
-        );
-        $existingStmt->bind_param("i", $id);
-        $existingStmt->execute();
-        $existingPeriod = $existingStmt->get_result()->fetch_assoc();
-        $existingStmt->close();
-
+    // Academic-year edits omit schedule fields, so preserve the saved schedule.
+    if ($startDate === "" && $endDate === "") {
+        if ($startTimeInput !== "" || $endTimeInput !== "") {
+            echo json_encode([
+                "success" => false,
+                "message" => "Enter both start and end dates with their times.",
+            ]);
+            exit();
+        }
         if (
-            !$existingPeriod ||
             empty($existingPeriod["start_date"]) ||
             empty($existingPeriod["end_date"])
         ) {
@@ -821,21 +943,46 @@ if ($action === "update") {
 
         $startDate = $existingPeriod["start_date"];
         $endDate = $existingPeriod["end_date"];
-    }
-
-    // Validate dates if provided
-    $startTs = strtotime($startDate);
-    $endTs = strtotime($endDate);
-    if ($startTs === false || $endTs === false) {
-        echo json_encode(["success" => false, "message" => "Invalid dates"]);
-        exit();
-    }
-    $start = date("Y-m-d", $startTs);
-    $end = date("Y-m-d", $endTs);
-    if (strtotime($start) >= strtotime($end)) {
+        $startTimeInput = $existingPeriod["start_time"];
+        $endTimeInput = $existingPeriod["end_time"];
+    } elseif ($startDate === "" || $endDate === "") {
         echo json_encode([
             "success" => false,
-            "message" => "End date must be after start date",
+            "message" => "Enter both start and end dates with their times.",
+        ]);
+        exit();
+    } elseif ($startTimeInput === "" && $endTimeInput === "") {
+        // Existing callers that only edit the academic-year label preserve times.
+        $startTimeInput = $existingPeriod["start_time"];
+        $endTimeInput = $existingPeriod["end_time"];
+    } elseif ($startTimeInput === "" || $endTimeInput === "") {
+        echo json_encode([
+            "success" => false,
+            "message" => "Enter both a start time and an end time.",
+        ]);
+        exit();
+    }
+
+    $startTime = normalizePeriodTime($startTimeInput);
+    $endTime = normalizePeriodTime($endTimeInput);
+    if (
+        !validPeriodDate($startDate) ||
+        !validPeriodDate($endDate) ||
+        $startTime === null ||
+        $endTime === null
+    ) {
+        echo json_encode([
+            "success" => false,
+            "message" => "Enter valid start and end dates and times.",
+        ]);
+        exit();
+    }
+    $start = $startDate;
+    $end = $endDate;
+    if ("$start $startTime" >= "$end $endTime") {
+        echo json_encode([
+            "success" => false,
+            "message" => "End date and time must be later than the start date and time.",
         ]);
         exit();
     }
@@ -878,12 +1025,24 @@ if ($action === "update") {
         }
 
         $stmt = $conn->prepare(
-            "UPDATE evaluation_periods SET ay = ?, semester = ?, start_date = ?, end_date = ? WHERE id = ?",
+            "UPDATE evaluation_periods
+             SET ay = ?, semester = ?, start_date = ?, start_time = ?,
+                 end_date = ?, end_time = ?
+             WHERE id = ?",
         );
         if (!$stmt) {
             throw new RuntimeException("Unable to prepare period update.");
         }
-        $stmt->bind_param("ssssi", $ay, $semester, $start, $end, $id);
+        $stmt->bind_param(
+            "ssssssi",
+            $ay,
+            $semester,
+            $start,
+            $startTime,
+            $end,
+            $endTime,
+            $id,
+        );
         if (!$stmt->execute()) {
             $stmt->close();
             throw new RuntimeException("Unable to update evaluation period.");
@@ -1074,7 +1233,8 @@ if ($action === "set_active") {
     }
 
     $periodStmt = $conn->prepare(
-        "SELECT ay, semester, start_date, end_date, is_archived FROM evaluation_periods WHERE id = ? LIMIT 1",
+        "SELECT ay, semester, start_date, start_time, end_date, end_time, is_archived
+         FROM evaluation_periods WHERE id = ? LIMIT 1",
     );
     $periodStmt->bind_param("i", $id);
     $periodStmt->execute();
@@ -1094,20 +1254,36 @@ if ($action === "set_active") {
     }
 
     // Check if dates are set
-    if (empty($period["start_date"]) || empty($period["end_date"])) {
+    if (
+        empty($period["start_date"]) ||
+        empty($period["start_time"]) ||
+        empty($period["end_date"]) ||
+        empty($period["end_time"])
+    ) {
         echo json_encode([
             "success" => false,
             "message" =>
-                "Cannot activate period without dates. Please set start and end dates first.",
+                "Cannot activate a period without complete start and end dates and times.",
         ]);
         exit();
     }
 
-    if (($period["end_date"] ?? "") < todayDate()) {
+    $now = date("Y-m-d H:i:s");
+    $startDateTime = ($period["start_date"] ?? "") . " " . ($period["start_time"] ?? "");
+    $endDateTime = ($period["end_date"] ?? "") . " " . ($period["end_time"] ?? "");
+    if ($startDateTime > $now) {
+        echo json_encode([
+            "success" => false,
+            "message" => "This period cannot be opened before its scheduled start time.",
+        ]);
+        exit();
+    }
+
+    if ($endDateTime <= $now) {
         echo json_encode([
             "success" => false,
             "message" =>
-                "This evaluation period has expired and can no longer be activated.",
+                "This evaluation period has ended and can no longer be activated.",
         ]);
         exit();
     }
@@ -1335,7 +1511,8 @@ if ($action === "set_open") {
     // Only allow open if there is an active period.
     if ($open === 1) {
         $res = $conn->query("
-            SELECT es.active_period_id, ep.start_date, ep.end_date
+            SELECT es.active_period_id, ep.start_date, ep.start_time,
+                   ep.end_date, ep.end_time
             FROM evaluation_settings es
             LEFT JOIN evaluation_periods ep ON ep.id = es.active_period_id
             WHERE es.id = 1
@@ -1350,8 +1527,29 @@ if ($action === "set_open") {
             ]);
             exit();
         }
-        $today = todayDate();
-        if (($row["end_date"] ?? "") < $today) {
+        if (
+            empty($row["start_date"]) ||
+            empty($row["start_time"]) ||
+            empty($row["end_date"]) ||
+            empty($row["end_time"])
+        ) {
+            echo json_encode([
+                "success" => false,
+                "message" => "Period has no complete schedule.",
+            ]);
+            exit();
+        }
+        $now = date("Y-m-d H:i:s");
+        $startDateTime = ($row["start_date"] ?? "") . " " . ($row["start_time"] ?? "");
+        $endDateTime = ($row["end_date"] ?? "") . " " . ($row["end_time"] ?? "");
+        if ($startDateTime > $now) {
+            echo json_encode([
+                "success" => false,
+                "message" => "Period has not reached its scheduled start time.",
+            ]);
+            exit();
+        }
+        if ($endDateTime <= $now) {
             echo json_encode([
                 "success" => false,
                 "message" => "Period has already ended",

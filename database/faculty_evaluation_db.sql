@@ -20,6 +20,8 @@ SET time_zone = "+00:00";
 --
 -- Database: `faculty_evaluation_db`
 --
+-- Operational records are empty; the admin account and evaluation criteria
+-- are retained, and evaluation settings default to closed with no active period.
 
 -- --------------------------------------------------------
 
@@ -39,7 +41,6 @@ CREATE TABLE `add_categories` (
 --
 -- Dumping data for table `add_categories`
 --
-
 INSERT INTO `add_categories` (`id`, `category_name`, `section_number`, `created_at`, `updated_at`, `weight`) VALUES
 (46, 'Mastery of Subject Matter', '2', '2026-10-21 20:33:54', '2026-10-21 20:33:54', 20.00),
 (50, 'Teaching Strategies and Methods', '1', '2026-10-21 20:34:35', '2026-10-21 20:34:35', 20.00),
@@ -67,11 +68,6 @@ CREATE TABLE `add_classes` (
 -- Dumping data for table `add_classes`
 --
 
-INSERT INTO `add_classes` (`id`, `program_id`, `year_level`, `semester`, `block`, `created_at`, `updated_at`) VALUES
-(23, 111, '3rd Year', '1st Semester', 'C', '2026-10-28 01:53:00', '2026-10-28 01:53:00'),
-(24, 111, '3rd Year', '1st Semester', 'a', '2026-10-28 14:49:47', '2026-10-28 14:49:47'),
-(25, 111, '3rd Year', '1st Semester', 'b', '2026-10-28 14:50:19', '2026-10-28 14:50:19');
-
 -- --------------------------------------------------------
 
 --
@@ -97,10 +93,6 @@ CREATE TABLE `add_faculties` (
 -- Dumping data for table `add_faculties`
 --
 
-INSERT INTO `add_faculties` (`id`, `faculty_id`, `email`, `firstname`, `lastname`, `suffix`, `photo`, `password`, `status`, `created_at`, `updated_at`) VALUES
-(88, 'FC-000001', 'clarusbright08@gmail.com', 'Juan', 'Bacislao', '', '', '$2y$10$By0fydOxDS0F2qO.xHutQ.2pGlkmhOjc5geoW1Oo0YhUXn/GSY.WW', NULL, '2026-10-27 15:03:50', '2026-10-27 15:03:50'),
-(89, 'FC-000002', 'cherryannlique1@gmail.com', 'Daniel', 'Dela Cruz', '', '', '$2y$10$HcePiRjtyu3BkV5.REhWve5tdXc7ro90qgbFnVIb.kUKgna1gj5EW', 'archived', '2026-10-27 15:05:40', '2026-10-28 15:18:57');
-
 -- --------------------------------------------------------
 
 --
@@ -119,15 +111,6 @@ CREATE TABLE `add_programs` (
 --
 -- Dumping data for table `add_programs`
 --
-
-INSERT INTO `add_programs` (`id`, `program_code`, `program_name`, `department`, `created_at`, `updated_at`) VALUES
-(110, 'BSA', 'Bachelor of Science in Accountancy', '', '2026-10-21 11:02:15', '2026-10-21 11:02:15'),
-(111, 'BSIT', 'Bachelor of Science in Information Technology', '', '2026-10-21 11:02:44', '2026-10-21 11:02:44'),
-(112, 'BSBA', 'Bachelor of Science in Business Administration', '', '2026-10-21 11:03:07', '2026-10-21 11:03:07'),
-(114, 'BSCS', 'Bachelor of Science in Computer Science', '', '2026-10-21 11:03:42', '2026-10-21 11:03:42'),
-(115, 'BSCRIM', 'Bachelor of Science in Criminology', '', '2026-10-21 11:03:52', '2026-10-21 11:03:52'),
-(116, 'BSED', 'Bachelor of Secondary Education', '', '2026-10-21 21:07:29', '2026-10-21 21:07:29'),
-(117, 'BSTM', 'Bachelor of Science in Tourism Management', '', '2026-10-21 21:08:42', '2026-10-21 21:08:42');
 
 -- --------------------------------------------------------
 
@@ -162,7 +145,6 @@ CREATE TABLE `add_questions` (
 --
 -- Dumping data for table `add_questions`
 --
-
 INSERT INTO `add_questions` (`id`, `category_id`, `question_text`, `created_at`, `updated_at`) VALUES
 (38, 50, 'Demonstrates a strong understanding of the subject.', '2026-10-21 20:53:42', '2026-10-21 20:53:42'),
 (39, 50, 'Explains lessons clearly and accurately.', '2026-10-21 20:53:51', '2026-10-21 20:53:51'),
@@ -217,9 +199,6 @@ CREATE TABLE `add_students` (
 -- Dumping data for table `add_students`
 --
 
-INSERT INTO `add_students` (`id`, `student_number`, `email`, `firstname`, `lastname`, `suffix`, `program`, `yearlevel`, `section`, `student_type`, `status`, `password`, `created_at`, `updated_at`) VALUES
-(145, 'GC-230539', 'cherryannlique1@gmail.com', 'Cherry Ann', 'Lique', '', '111', '3', 'C', 'regular', 'active', '$2y$10$U47Tmoeu2OQOoEb1qjK9t.P64Y2WKMyDWyeDQlXRlH4UkO378usZu', '2026-10-27 14:12:50', '2026-10-27 14:22:01');
-
 -- --------------------------------------------------------
 
 --
@@ -240,22 +219,6 @@ CREATE TABLE `add_subjects` (
 --
 -- Dumping data for table `add_subjects`
 --
-
-INSERT INTO `add_subjects` (`id`, `program_id`, `subject_code`, `subject_desc`, `year_level`, `semester`, `created_at`, `updated_at`) VALUES
-(54, 111, 'ITC8', 'Systems Administration and Maintenance', '3rd Year', '1st Semester', '2026-10-25 21:12:52', '2026-10-25 21:12:52'),
-(55, 111, 'ITC9', 'Systems Integration and Architecture 1', '3rd Year', '1st Semester', '2026-10-25 21:13:23', '2026-10-25 21:13:23'),
-(56, 111, 'ITC10', 'Systems Analysis and Design', '3rd Year', '1st Semester', '2026-10-25 21:14:28', '2026-10-25 21:14:28'),
-(57, 111, 'ITC11', 'Introduction to Human-Computer Interaction', '3rd Year', '1st Semester', '2026-10-25 21:15:33', '2026-10-25 21:15:33'),
-(58, 111, 'ITC12', 'Integrative Programming and Technologies 1', '3rd Year', '1st Semester', '2026-10-25 21:15:52', '2026-10-25 21:15:52'),
-(59, 111, 'ITC13', 'Quantitative Methods (incl. Modeling & Simulation)', '3rd Year', '1st Semester', '2026-10-25 21:16:12', '2026-10-25 21:16:12'),
-(60, 117, 'GE1', 'Purposive Communication', '1st Year', '1st Semester', '2026-10-25 21:18:46', '2026-10-25 21:18:46'),
-(61, 117, 'G32', 'Readings in the Philippine History', '1st Year', '1st Semester', '2026-10-25 21:19:18', '2026-10-25 21:19:18'),
-(62, 117, 'GE3', 'Mathematics in the Modern World', '1st Year', '1st Semester', '2026-10-25 21:19:36', '2026-10-25 21:19:36'),
-(63, 117, 'THC1', 'Tourism and Hospitality', '1st Year', '1st Semester', '2026-10-25 21:19:53', '2026-10-25 21:19:53'),
-(64, 117, 'THC2', 'Risk Management as Applied Safety Security and Sanitation', '1st Year', '1st Semester', '2026-10-25 21:20:23', '2026-10-25 21:20:23'),
-(65, 117, 'GVAL1', 'Granby Values 1', '1st Year', '1st Semester', '2026-10-25 21:20:48', '2026-10-25 21:20:48'),
-(66, 117, 'PATHFIT1', 'Human Enhancement', '1st Year', '1st Semester', '2026-10-25 21:21:06', '2026-10-25 21:21:06'),
-(67, 117, 'NSTP1', 'National Service Training Program-1', '1st Year', '1st Semester', '2026-10-25 21:21:33', '2026-10-25 21:21:33');
 
 -- --------------------------------------------------------
 
@@ -293,26 +256,6 @@ CREATE TABLE `class_subjects` (
 -- Dumping data for table `class_subjects`
 --
 
-INSERT INTO `class_subjects` (`id`, `class_id`, `subject_id`, `faculty_id`) VALUES
-(179, 23, 56, 88),
-(180, 23, 57, 88),
-(181, 23, 58, 88),
-(182, 23, 59, 89),
-(183, 23, 54, 89),
-(184, 23, 55, 88),
-(185, 24, 56, 88),
-(186, 24, 57, 88),
-(187, 24, 58, 89),
-(188, 24, 59, 89),
-(189, 24, 54, 89),
-(190, 24, 55, 88),
-(191, 25, 56, 88),
-(192, 25, 57, 88),
-(193, 25, 58, 88),
-(194, 25, 59, 89),
-(195, 25, 54, 89),
-(196, 25, 55, 88);
-
 -- --------------------------------------------------------
 
 --
@@ -337,10 +280,6 @@ CREATE TABLE `evaluations` (
 -- Dumping data for table `evaluations`
 --
 
-INSERT INTO `evaluations` (`id`, `student_id`, `faculty_id`, `subject_id`, `class_id`, `overall_rating`, `feedback`, `academic_year`, `semester`, `created_at`, `updated_at`) VALUES
-(20, 145, 88, 56, 23, 4.72, 'Explains the lessons clearly, and provides helpful examples that make the subject easier to understand. He also encourages students to participate and ensures that everyone has the opportunity to learn and improve', '2026-2027', '1st Semester', '2026-10-28 02:15:46', '2026-10-28 14:55:10'),
-(21, 145, 88, 57, 23, 4.16, 'fdfdsffddf', '2026-2027', '1st Semester', '2026-10-28 06:18:27', '2026-10-28 14:55:10');
-
 -- --------------------------------------------------------
 
 --
@@ -360,58 +299,6 @@ CREATE TABLE `evaluation_answers` (
 -- Dumping data for table `evaluation_answers`
 --
 
-INSERT INTO `evaluation_answers` (`id`, `evaluation_id`, `question_id`, `rating`, `created_at`, `updated_at`) VALUES
-(446, 20, 38, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(447, 20, 39, 4, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(448, 20, 40, 4, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(449, 20, 41, 4, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(450, 20, 45, 4, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(451, 20, 46, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(452, 20, 47, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(453, 20, 48, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(454, 20, 49, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(455, 20, 50, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(456, 20, 51, 4, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(457, 20, 52, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(458, 20, 53, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(459, 20, 54, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(460, 20, 55, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(461, 20, 56, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(462, 20, 57, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(463, 20, 58, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(464, 20, 59, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(465, 20, 60, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(466, 20, 61, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(467, 20, 62, 4, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(468, 20, 63, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(469, 20, 64, 4, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(470, 20, 65, 5, '2026-10-28 02:15:46', '2026-10-28 02:15:46'),
-(471, 21, 38, 5, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(472, 21, 39, 4, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(473, 21, 40, 4, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(474, 21, 41, 3, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(475, 21, 45, 3, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(476, 21, 46, 5, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(477, 21, 47, 5, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(478, 21, 48, 5, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(479, 21, 49, 5, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(480, 21, 50, 5, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(481, 21, 51, 4, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(482, 21, 52, 4, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(483, 21, 53, 4, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(484, 21, 54, 4, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(485, 21, 55, 3, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(486, 21, 56, 4, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(487, 21, 57, 3, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(488, 21, 58, 3, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(489, 21, 59, 3, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(490, 21, 60, 3, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(491, 21, 61, 5, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(492, 21, 62, 5, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(493, 21, 63, 5, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(494, 21, 64, 5, '2026-10-28 06:18:27', '2026-10-28 06:18:27'),
-(495, 21, 65, 5, '2026-10-28 06:18:27', '2026-10-28 06:18:27');
-
 -- --------------------------------------------------------
 
 --
@@ -423,8 +310,11 @@ CREATE TABLE `evaluation_periods` (
   `ay` varchar(20) NOT NULL,
   `semester` varchar(20) NOT NULL,
   `start_date` date DEFAULT NULL,
+  `start_time` time NOT NULL DEFAULT '00:00:00',
   `end_date` date DEFAULT NULL,
+  `end_time` time NOT NULL DEFAULT '23:59:59',
   `is_active` tinyint(1) NOT NULL DEFAULT 0,
+  `is_completed` tinyint(1) NOT NULL DEFAULT 0,
   `is_archived` tinyint(1) NOT NULL DEFAULT 0,
   `closure_notified` tinyint(1) NOT NULL DEFAULT 0,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
@@ -434,9 +324,6 @@ CREATE TABLE `evaluation_periods` (
 --
 -- Dumping data for table `evaluation_periods`
 --
-
-INSERT INTO `evaluation_periods` (`id`, `ay`, `semester`, `start_date`, `end_date`, `is_active`, `is_archived`, `closure_notified`, `created_at`, `updated_at`) VALUES
-(18, '2026-2027', '1st Semester', '2026-10-28', '2026-10-29', 0, 0, 0, '2026-10-28 01:51:38', '2026-10-28 15:31:42');
 
 -- --------------------------------------------------------
 
@@ -459,9 +346,7 @@ CREATE TABLE `evaluation_settings` (
 -- Dumping data for table `evaluation_settings`
 --
 
-INSERT INTO `evaluation_settings` (`id`, `evaluation_open`, `active_period_id`, `selected_ay`, `selected_semester`, `display_ay`, `display_semester`, `updated_at`) VALUES
-(1, 0, NULL, '2026-2027', '1st Semester', '2026-2027', '1st Semester', '2026-10-28 06:21:06');
-
+INSERT INTO `evaluation_settings` (`id`, `evaluation_open`, `active_period_id`) VALUES (1, 0, NULL);
 -- --------------------------------------------------------
 
 --
@@ -478,10 +363,6 @@ CREATE TABLE `faculty_login` (
 -- Dumping data for table `faculty_login`
 --
 
-INSERT INTO `faculty_login` (`faculty_id`, `faculty_username`, `faculty_password`) VALUES
-(88, 'FC-000001', '$2y$10$A.WiA1fjJiSgvpMOH8VhCORxSvylQtiDWuM8xDSZlOxy8Ok0ZkXIG'),
-(89, 'FC-000002', '$2y$10$HcePiRjtyu3BkV5.REhWve5tdXc7ro90qgbFnVIb.kUKgna1gj5EW');
-
 -- --------------------------------------------------------
 
 --
@@ -497,15 +378,6 @@ CREATE TABLE `faculty_subjects` (
 --
 -- Dumping data for table `faculty_subjects`
 --
-
-INSERT INTO `faculty_subjects` (`id`, `faculty_id`, `subject_id`) VALUES
-(363, 89, 58),
-(364, 89, 59),
-(365, 89, 54),
-(366, 88, 56),
-(367, 88, 57),
-(368, 88, 58),
-(369, 88, 55);
 
 -- --------------------------------------------------------
 
@@ -554,9 +426,6 @@ CREATE TABLE `student_login` (
 -- Dumping data for table `student_login`
 --
 
-INSERT INTO `student_login` (`id`, `username`, `password`) VALUES
-(223, 'GC-230539', '$2y$10$U47Tmoeu2OQOoEb1qjK9t.P64Y2WKMyDWyeDQlXRlH4UkO378usZu');
-
 -- --------------------------------------------------------
 
 --
@@ -572,14 +441,6 @@ CREATE TABLE `student_subjects` (
 --
 -- Dumping data for table `student_subjects`
 --
-
-INSERT INTO `student_subjects` (`id`, `student_id`, `subject_id`) VALUES
-(3089, 145, 54),
-(3090, 145, 55),
-(3091, 145, 56),
-(3092, 145, 57),
-(3093, 145, 58),
-(3094, 145, 59);
 
 -- --------------------------------------------------------
 
@@ -597,14 +458,6 @@ CREATE TABLE `student_subject_classes` (
 --
 -- Dumping data for table `student_subject_classes`
 --
-
-INSERT INTO `student_subject_classes` (`id`, `student_id`, `subject_id`, `class_id`) VALUES
-(1413, 145, 54, 23),
-(1414, 145, 55, 23),
-(1415, 145, 56, 23),
-(1416, 145, 57, 23),
-(1417, 145, 58, 23),
-(1418, 145, 59, 23);
 
 --
 -- Indexes for dumped tables
@@ -779,19 +632,19 @@ ALTER TABLE `add_categories`
 -- AUTO_INCREMENT for table `add_classes`
 --
 ALTER TABLE `add_classes`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=26;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT for table `add_faculties`
 --
 ALTER TABLE `add_faculties`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=90;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT for table `add_programs`
 --
 ALTER TABLE `add_programs`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=118;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT for table `add_questions`
@@ -803,13 +656,13 @@ ALTER TABLE `add_questions`
 -- AUTO_INCREMENT for table `add_students`
 --
 ALTER TABLE `add_students`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=146;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT for table `add_subjects`
 --
 ALTER TABLE `add_subjects`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=69;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT for table `admin_login`
@@ -821,67 +674,67 @@ ALTER TABLE `admin_login`
 -- AUTO_INCREMENT for table `class_subjects`
 --
 ALTER TABLE `class_subjects`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=197;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT for table `evaluations`
 --
 ALTER TABLE `evaluations`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT for table `evaluation_answers`
 --
 ALTER TABLE `evaluation_answers`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=496;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT for table `evaluation_periods`
 --
 ALTER TABLE `evaluation_periods`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT for table `faculty_login`
 --
 ALTER TABLE `faculty_login`
-  MODIFY `faculty_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=90;
+  MODIFY `faculty_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT for table `faculty_subjects`
 --
 ALTER TABLE `faculty_subjects`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=370;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT for table `faculty_uploaded_reports`
 --
 ALTER TABLE `faculty_uploaded_reports`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=39;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT for table `password_reset_codes`
 --
 ALTER TABLE `password_reset_codes`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT for table `student_login`
 --
 ALTER TABLE `student_login`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=233;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT for table `student_subjects`
 --
 ALTER TABLE `student_subjects`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3095;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT for table `student_subject_classes`
 --
 ALTER TABLE `student_subject_classes`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1419;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- Constraints for dumped tables

@@ -56,7 +56,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     "student_number" => $student_data["student_number"],
                     "firstname" => $student_data["firstname"],
                     "lastname" => $student_data["lastname"],
-                    "email" => $student_data["email"] ?: "student@example.com",
+                    "email" => $student_data["email"] ?? "",
                     "phone" => $student_data["phone"] ?: "Not provided",
                     "address" => $student_data["address"] ?: "Not provided",
                     "yearlevel" =>

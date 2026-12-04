@@ -596,6 +596,26 @@ function togglePassword(id, icon) {
 
 // ================= switch section =================
 
+function formatScheduledPeriodStart(status) {
+  const startDate = status?.active_start_date;
+  const startTime = String(status?.active_start_time || "").slice(0, 5);
+  if (!startDate) return "";
+
+  const formattedDate = new Date(`${startDate}T00:00:00+08:00`).toLocaleDateString(
+    "en-PH",
+    {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      timeZone: "Asia/Manila",
+    },
+  );
+  const match = /^(\d{2}):(\d{2})$/.exec(startTime);
+  if (!match) return formattedDate;
+  const hour = Number(match[1]);
+  return `${formattedDate} at ${hour % 12 || 12}:${match[2]} ${hour >= 12 ? "PM" : "AM"}`;
+}
+
 function updateStudentAcademicPeriodDisplay(status) {
   console.log("updateStudentAcademicPeriodDisplay called with:", status);
   const evaluationStatusEl = document.getElementById(
@@ -660,17 +680,9 @@ function updateStudentAcademicPeriodDisplay(status) {
       status.success &&
       status.evaluation_open
     );
-    const startDate = status?.active_start_date;
-    if (status?.active_period_status === "scheduled" && startDate) {
-      const formattedStartDate = new Date(
-        `${startDate}T00:00:00+08:00`,
-      ).toLocaleDateString("en-PH", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        timeZone: "Asia/Manila",
-      });
-      accessMessage.textContent = `Evaluations open on ${formattedStartDate}. You can start evaluating on that date.`;
+    const scheduledStart = formatScheduledPeriodStart(status);
+    if (status?.active_period_status === "scheduled" && scheduledStart) {
+      accessMessage.textContent = `Evaluations open on ${scheduledStart}.`;
       accessMessage.hidden = false;
     } else if (evaluationOpen) {
       accessMessage.hidden = true;
@@ -764,8 +776,9 @@ async function showEvaluateSection() {
     updateStudentAcademicPeriodDisplay(status);
     if (!status || !status.success || !status.evaluation_open) {
       const message =
-        status?.active_period_status === "scheduled" && status.active_start_date
-          ? `Evaluation starts on ${status.active_start_date}.`
+        status?.active_period_status === "scheduled" &&
+        status.active_start_date
+          ? `Evaluation starts on ${formatScheduledPeriodStart(status)}.`
           : status?.active_period_status === "done" || status?.active_period_status === "expired"
             ? "Evaluation is done"
             : "Evaluation is closed";

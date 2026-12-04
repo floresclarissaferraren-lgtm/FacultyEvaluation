@@ -72,7 +72,7 @@ try {
                 SELECT
                     dh.id,
                     dh.faculty_id AS faculty_database_id,
-                    COALESCE(NULLIF(TRIM(f.department), ''), dh.department) AS department,
+                    dh.department,
                     f.faculty_id,
                     f.firstname,
                     f.lastname,
@@ -103,7 +103,6 @@ try {
             $data["faculty_id"] ?? 0,
             FILTER_VALIDATE_INT,
         );
-
         if (
             $id === false ||
             $id < 0 ||

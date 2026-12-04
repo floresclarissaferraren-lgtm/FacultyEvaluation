@@ -1689,7 +1689,7 @@ include __DIR__ . "/totalstudents_dashcount.php";
         <div class="period-section-header">
           <div>
             <h4 class="period-section-title">Create New Period</h4>
-            <p class="period-section-subtitle">Set the date range for the selected academic year and semester</p>
+            <p class="period-section-subtitle">Set the evaluation schedule for the selected academic year and semester</p>
           </div>
         </div>
 
@@ -1721,7 +1721,7 @@ include __DIR__ . "/totalstudents_dashcount.php";
             <span class="period-form-step-number">2</span>
             <div>
               <strong>Evaluation dates</strong>
-              <small>Choose when the evaluation starts and ends.</small>
+              <small>Choose the start and end dates and times.</small>
             </div>
           </div>
 
@@ -1779,6 +1779,16 @@ include __DIR__ . "/totalstudents_dashcount.php";
                 </div>
               </div>
             </div>
+          </div>
+
+          <div class="period-input-group">
+            <label for="period-start-time">Start Time</label>
+            <input type="time" id="period-start-time" step="60" required>
+          </div>
+
+          <div class="period-input-group">
+            <label for="period-end-time">End Time</label>
+            <input type="time" id="period-end-time" step="60" required>
           </div>
         </div>
 

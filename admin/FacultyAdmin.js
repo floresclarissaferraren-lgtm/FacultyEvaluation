@@ -867,7 +867,7 @@ document.addEventListener("DOMContentLoaded", () => {
         `${faculty.faculty_id || ""} - ${name}`,
         String(faculty.id),
       );
-      option.dataset.department = String(faculty.department || "");
+      option.dataset.department = faculty.department || "";
       option.disabled = assignedFacultyIds.has(String(faculty.id));
       departmentHeadFacultySelect.add(option);
     });
@@ -987,10 +987,11 @@ document.addEventListener("DOMContentLoaded", () => {
     "change",
     updateDepartmentHeadDepartmentDisplay,
   );
-
   document
     .getElementById("addDepartmentHeadBtn")
-    ?.addEventListener("click", () => openDepartmentHeadModal());
+    ?.addEventListener("click", () => {
+      void openDepartmentHeadModal();
+    });
   departmentHeadModal
     ?.querySelector(".close-btn")
     ?.addEventListener("click", () => {
@@ -1051,7 +1052,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!record) return;
 
     if (button.dataset.action === "edit") {
-      openDepartmentHeadModal(record);
+      void openDepartmentHeadModal(record);
       return;
     }
 
@@ -10347,11 +10348,23 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function parseDateOnly(dateString) {
-    const [year, month, day] = String(dateString || "")
-      .split("-")
-      .map(Number);
-    if (!year || !month || !day) return null;
-    return new Date(year, month - 1, day);
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(
+      String(dateString || ""),
+    );
+    if (!match) return null;
+    const [, yearString, monthString, dayString] = match;
+    const year = Number(yearString);
+    const month = Number(monthString);
+    const day = Number(dayString);
+    const date = new Date(year, month - 1, day);
+    if (
+      date.getFullYear() !== year ||
+      date.getMonth() !== month - 1 ||
+      date.getDate() !== day
+    ) {
+      return null;
+    }
+    return date;
   }
 
   function todayDateOnly() {
@@ -10362,6 +10375,51 @@ document.addEventListener("DOMContentLoaded", () => {
   function isPastDate(dateString) {
     const date = parseDateOnly(dateString);
     return !!date && date < todayDateOnly();
+  }
+
+  function isValidPeriodTime(timeString) {
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(timeString || ""));
+  }
+
+  function isPastDateTime(dateString, timeString) {
+    if (!parseDateOnly(dateString) || !isValidPeriodTime(timeString)) {
+      return false;
+    }
+    const now = new Date();
+    const currentDateTime =
+      [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0"),
+      ].join("-") +
+      `T${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    return `${dateString}T${timeString}` < currentDateTime;
+  }
+
+  function formatPeriodTime(timeString, fallback = "") {
+    const match = /^(\d{2}):(\d{2})/.exec(String(timeString || ""));
+    if (!match) return fallback;
+    const hour = Number(match[1]);
+    const minute = match[2];
+    return `${hour % 12 || 12}:${minute} ${hour >= 12 ? "PM" : "AM"}`;
+  }
+
+  function formatPeriodDateTime(dateString, timeString, fallbackTime) {
+    const date = parseDateOnly(dateString);
+    if (!date) return "";
+    const formattedDate = date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "2-digit",
+      year: "numeric",
+    });
+    const formattedTime = formatPeriodTime(timeString, fallbackTime);
+    return `${formattedDate} ${formattedTime}`.trim();
+  }
+
+  function periodRangeText(startDate, startTime, endDate, endTime) {
+    const start = formatPeriodDateTime(startDate, startTime, "12:00 AM");
+    const end = formatPeriodDateTime(endDate, endTime, "11:59 PM");
+    return start && end ? `${start} - ${end}` : "";
   }
 
   function setPeriodSubmitMode(mode) {
@@ -10381,6 +10439,10 @@ document.addEventListener("DOMContentLoaded", () => {
       periodDefaults?.start_date || "";
     document.getElementById("period-end").value =
       periodDefaults?.end_date || "";
+    document.getElementById("period-start-time").value =
+      String(periodDefaults?.start_time || "").slice(0, 5);
+    document.getElementById("period-end-time").value =
+      String(periodDefaults?.end_time || "").slice(0, 5);
     setPeriodSubmitMode(editingPeriodId ? "edit" : "add");
   }
 
@@ -10403,25 +10465,13 @@ document.addEventListener("DOMContentLoaded", () => {
     activeBox.textContent = fallbackLabel || "No Active Period";
   }
 
-  function formatRange(startDate, endDate) {
+  function formatRange(startDate, startTime, endDate, endTime) {
     // Handle NULL or empty dates
     if (!startDate || !endDate || startDate === "null" || endDate === "null") {
       return '<span style="color: #f59e0b; font-style: italic;">No dates set</span>';
     }
 
-    const start = parseDateOnly(startDate);
-    const end = parseDateOnly(endDate);
-    const startStr = start.toLocaleDateString("en-US", {
-      month: "short",
-      day: "2-digit",
-      year: "numeric",
-    });
-    const endStr = end.toLocaleDateString("en-US", {
-      month: "short",
-      day: "2-digit",
-      year: "numeric",
-    });
-    return `${startStr} - ${endStr}`;
+    return periodRangeText(startDate, startTime, endDate, endTime);
   }
 
   async function refreshPeriodCard() {
@@ -10508,7 +10558,12 @@ document.addEventListener("DOMContentLoaded", () => {
           : "the active evaluation period";
         const duration =
           activePeriod?.start_date && activePeriod?.end_date
-            ? `${activePeriod.start_date} to ${activePeriod.end_date}`
+            ? periodRangeText(
+                activePeriod.start_date,
+                activePeriod.start_time,
+                activePeriod.end_date,
+                activePeriod.end_time,
+              )
             : "";
         if (
           !(await confirmPeriodAction({ opening: false, periodName, duration }))
@@ -10663,7 +10718,12 @@ document.addEventListener("DOMContentLoaded", () => {
         p.semester || formatPeriodName(p.semester, p.ay),
       );
       const ay = escapeHtml(p.ay);
-      const duration = formatRange(p.start_date, p.end_date);
+      const duration = formatRange(
+        p.start_date,
+        p.start_time,
+        p.end_date,
+        p.end_time,
+      );
       const evaluationCount = Number(p.evaluation_count || 0);
       const noEvaluations = evaluationCount === 0;
 
@@ -10679,14 +10739,21 @@ document.addEventListener("DOMContentLoaded", () => {
       const actionLabel = p.is_active ? "Close" : "Open";
       const actionDisabled =
         !p.is_active &&
-        (p.is_archived || ["setup", "expired"].includes(p.status));
-      const actionTitle = actionDisabled
-        ? p.is_archived
-          ? "Restore this academic year before opening it"
-          : !p.start_date || !p.end_date
-          ? "Set start and end dates before opening this period"
-          : "Expired periods cannot be opened"
-        : `${actionLabel} evaluation period`;
+        (p.is_archived ||
+          ["setup", "scheduled", "expired"].includes(p.status));
+      let actionTitle = `${actionLabel} evaluation period`;
+      if (actionDisabled) {
+        if (p.is_archived) {
+          actionTitle = "Restore this academic year before opening it";
+        } else if (p.status === "scheduled") {
+          actionTitle =
+            "This period will open automatically at its scheduled start time";
+        } else if (!p.start_date || !p.end_date) {
+          actionTitle = "Set start and end dates and times before opening this period";
+        } else {
+          actionTitle = "Expired periods cannot be opened";
+        }
+      }
       const periodState = p.is_archived
         ? states.archived
         : states[p.status] || states.setup;
@@ -10757,6 +10824,10 @@ document.addEventListener("DOMContentLoaded", () => {
     renderPeriodsTable();
     document.getElementById("period-start").value = period.start_date || "";
     document.getElementById("period-end").value = period.end_date || "";
+    document.getElementById("period-start-time").value =
+      String(period.start_time || "").slice(0, 5);
+    document.getElementById("period-end-time").value =
+      String(period.end_time || "").slice(0, 5);
     editingPeriodId = Number(period.id);
     setPeriodSubmitMode("edit");
     document
@@ -10769,8 +10840,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const sem = document.getElementById("period-sem").value;
     const start = document.getElementById("period-start").value;
     const end = document.getElementById("period-end").value;
+    const startTime = document.getElementById("period-start-time").value;
+    const endTime = document.getElementById("period-end-time").value;
 
-    if (!ay || !sem || !start || !end) {
+    if (!ay || !sem || !start || !end || !startTime || !endTime) {
       showGlobalNotification("Please fill all fields", "warning");
       return;
     }
@@ -10781,17 +10854,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Validate YYYY-MM-DD format
     const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-    if (!dateRegex.test(start) || !dateRegex.test(end)) {
-      showAlertModal("Invalid date format.");
+    if (
+      !dateRegex.test(start) ||
+      !dateRegex.test(end) ||
+      !parseDateOnly(start) ||
+      !parseDateOnly(end) ||
+      !isValidPeriodTime(startTime) ||
+      !isValidPeriodTime(endTime)
+    ) {
+      showAlertModal("Enter valid start and end dates and times.");
       return;
     }
 
-    if (parseDateOnly(start) >= parseDateOnly(end)) {
-      showAlertModal("End date must be after start date.");
+    if (`${start}T${startTime}` >= `${end}T${endTime}`) {
+      showAlertModal(
+        "End date and time must be later than the start date and time.",
+      );
       return;
     }
-    if (isPastDate(start)) {
-      showAlertModal("Start date cannot be in the past.");
+    if (isPastDateTime(start, startTime)) {
+      showAlertModal("Start date and time cannot be in the past.");
       return;
     }
 
@@ -10804,7 +10886,9 @@ document.addEventListener("DOMContentLoaded", () => {
         ay,
         semester: sem,
         start_date: start,
+        start_time: startTime,
         end_date: end,
+        end_time: endTime,
       }),
     })
       .then((r) => r.json())
@@ -10816,7 +10900,9 @@ document.addEventListener("DOMContentLoaded", () => {
             ay,
             semester: sem,
             start_date: start,
+            start_time: startTime,
             end_date: end,
+            end_time: endTime,
           });
           await loadPeriods();
           // Refresh dashboard dropdowns to show the newly added period
@@ -10834,21 +10920,31 @@ document.addEventListener("DOMContentLoaded", () => {
     const sem = document.getElementById("period-sem").value;
     const start = document.getElementById("period-start").value;
     const end = document.getElementById("period-end").value;
+    const startTime = document.getElementById("period-start-time").value;
+    const endTime = document.getElementById("period-end-time").value;
 
-    if (!ay || !sem || !start || !end) {
+    if (!ay || !sem || !start || !end || !startTime || !endTime) {
       showGlobalNotification("Please fill all fields", "warning");
       return;
     }
 
-    // Validate YYYY-MM-DD format
     const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-    if (!dateRegex.test(start) || !dateRegex.test(end)) {
-      showAlertModal("Invalid date format.");
+    if (
+      !dateRegex.test(start) ||
+      !dateRegex.test(end) ||
+      !parseDateOnly(start) ||
+      !parseDateOnly(end) ||
+      !isValidPeriodTime(startTime) ||
+      !isValidPeriodTime(endTime)
+    ) {
+      showAlertModal("Enter valid start and end dates and times.");
       return;
     }
 
-    if (parseDateOnly(start) >= parseDateOnly(end)) {
-      showAlertModal("End date must be after start date.");
+    if (`${start}T${startTime}` >= `${end}T${endTime}`) {
+      showAlertModal(
+        "End date and time must be later than the start date and time.",
+      );
       return;
     }
     // Update via API
@@ -10861,7 +10957,9 @@ document.addEventListener("DOMContentLoaded", () => {
         ay,
         semester: sem,
         start_date: start,
+        start_time: startTime,
         end_date: end,
+        end_time: endTime,
       }),
     })
       .then((r) => r.json())
@@ -10873,7 +10971,9 @@ document.addEventListener("DOMContentLoaded", () => {
             ay,
             semester: sem,
             start_date: start,
+            start_time: startTime,
             end_date: end,
+            end_time: endTime,
           });
           await loadPeriods();
           // Refresh dashboard dropdowns to show the updated period
@@ -11016,7 +11116,12 @@ document.addEventListener("DOMContentLoaded", () => {
         const name = `${period.semester} ${period.ay}`;
         const duration =
           period.start_date && period.end_date
-            ? `${period.start_date} to ${period.end_date}`
+            ? periodRangeText(
+                period.start_date,
+                period.start_time,
+                period.end_date,
+                period.end_time,
+              )
             : "";
         if (
           !(await confirmPeriodAction({
@@ -11129,7 +11234,12 @@ document.addEventListener("DOMContentLoaded", () => {
           : "this evaluation period";
         const duration =
           period?.start_date && period?.end_date
-            ? `${period.start_date} to ${period.end_date}`
+            ? periodRangeText(
+                period.start_date,
+                period.start_time,
+                period.end_date,
+                period.end_time,
+              )
             : "";
         if (
           !(await confirmPeriodAction({
@@ -11384,10 +11494,10 @@ document.addEventListener("DOMContentLoaded", () => {
         (targetId === "period-start" || targetId === "period-end") &&
         isPastDate(formattedDate);
       const startDate = document.getElementById("period-start")?.value || "";
-      const isBeforeOrSameAsStart =
+      const isBeforeStart =
         targetId === "period-end" &&
         startDate !== "" &&
-        formattedDate <= startDate;
+        formattedDate < startDate;
 
       // Highlight today
       if (
@@ -11398,9 +11508,9 @@ document.addEventListener("DOMContentLoaded", () => {
         dayElement.classList.add("today");
       }
 
-      if (isPastPeriodDate || isBeforeOrSameAsStart) {
+      if (isPastPeriodDate || isBeforeStart) {
         dayElement.classList.add("disabled");
-        if (isBeforeOrSameAsStart) {
+        if (isBeforeStart) {
           dayElement.classList.add("disabled-before-start");
           dayElement.title = "End date must be after the start date";
           dayElement.setAttribute("aria-disabled", "true");
@@ -11414,7 +11524,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById(targetId).value = formattedDate;
         if (targetId === "period-start") {
           const endInput = document.getElementById("period-end");
-          if (endInput?.value && endInput.value <= formattedDate) {
+          if (endInput?.value && endInput.value < formattedDate) {
             endInput.value = "";
           }
         }

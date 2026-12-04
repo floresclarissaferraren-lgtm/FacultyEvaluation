@@ -52,6 +52,7 @@ session_write_close();
 ensureEvaluationPeriodTables($conn);
 ensureClassPeriodColumn($conn);
 closeExpiredEvaluationPeriod($conn);
+activateScheduledEvaluationPeriod($conn);
 $settingsRes = $conn->query(
     "SELECT evaluation_open, active_period_id FROM evaluation_settings WHERE id = 1 LIMIT 1",
 );
@@ -60,7 +61,7 @@ $evaluationOpen = $settings
     ? intval($settings["evaluation_open"]) === 1
     : false;
 $activePeriodId = $settings ? intval($settings["active_period_id"] ?? 0) : 0;
-$today = date("Y-m-d");
+$now = date("Y-m-d H:i:s");
 $evaluationUnavailableMessage = "Evaluation is closed";
 
 if ($activePeriodId <= 0) {
@@ -79,7 +80,7 @@ if ($activePeriodId <= 0) {
     );
     if ($displayYear !== "" && $displaySemester !== "") {
         $doneStmt = $conn->prepare(
-            "SELECT is_completed, end_date FROM evaluation_periods
+            "SELECT is_completed, end_date, end_time FROM evaluation_periods
              WHERE TRIM(ay) = ? AND LOWER(TRIM(semester)) = LOWER(?)
              ORDER BY id DESC LIMIT 1",
         );
@@ -92,7 +93,9 @@ if ($activePeriodId <= 0) {
                 $displayedPeriod &&
                 (intval($displayedPeriod["is_completed"] ?? 0) === 1 ||
                     (!empty($displayedPeriod["end_date"]) &&
-                        $displayedPeriod["end_date"] < $today))
+                        !empty($displayedPeriod["end_time"]) &&
+                        ($displayedPeriod["end_date"] . " " . $displayedPeriod["end_time"]) <=
+                            $now))
             ) {
                 $evaluationUnavailableMessage = "Evaluation is done";
             }
@@ -102,7 +105,8 @@ if ($activePeriodId <= 0) {
 
 if ($evaluationOpen && $activePeriodId > 0) {
     $periodStmt = $conn->prepare(
-        "SELECT ay, semester, start_date, end_date FROM evaluation_periods WHERE id = ? LIMIT 1",
+        "SELECT ay, semester, start_date, start_time, end_date, end_time
+         FROM evaluation_periods WHERE id = ? LIMIT 1",
     );
     $periodStmt->bind_param("i", $activePeriodId);
     $periodStmt->execute();
@@ -110,21 +114,28 @@ if ($evaluationOpen && $activePeriodId > 0) {
     $periodStmt->close();
     $activeAcademicYear = trim((string) ($period["ay"] ?? ""));
     $activeSemester = trim((string) ($period["semester"] ?? ""));
+    $startDateTime = ($period["start_date"] ?? "") . " " . ($period["start_time"] ?? "");
+    $endDateTime = ($period["end_date"] ?? "") . " " . ($period["end_time"] ?? "");
     if (
         $period &&
         !empty($period["start_date"]) &&
-        $period["start_date"] > $today
+        !empty($period["start_time"]) &&
+        $startDateTime > $now
     ) {
         $evaluationOpen = false;
         $evaluationUnavailableMessage =
             "Evaluation has not started. It will be available starting " .
             $period["start_date"] .
+            " at " .
+            substr((string) $period["start_time"], 0, 5) .
             ".";
     } elseif (
         !$period ||
         empty($period["start_date"]) ||
+        empty($period["start_time"]) ||
         empty($period["end_date"]) ||
-        $period["end_date"] < $today
+        empty($period["end_time"]) ||
+        $endDateTime <= $now
     ) {
         $evaluationOpen = false;
     }
